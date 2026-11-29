@@ -3378,15 +3378,85 @@ def _drive_subfolder(name, parent=None):
 DRIVE_NOTES_FOLDER = "知見"
 
 
+# 写し損ねた知見ファイルの控え（2026-11-30・本人の希望「覚えといて後で入れて」）。
+# 事故：HDDの大量アップロードでドライブの1日の上限を使い切った日に、
+# 知見の同期が「User rate limit exceeded」で13回失敗し、そのまま捨てられていた。
+# 手元（fixtures/）が正で、ドライブへは毎回ファイル丸ごとを上書きするので、
+# 【どのファイルを写し損ねたか】だけ覚えておけば、後で最新の中身を写せば足りる。
+DRIVE_PENDING_FILE = Path(HISTORY_DIR) / "drive_pending.json"
+DRIVE_RETRY_SEC = 1800          # 30分おきにやり直す
+
+
+def _drive_pending_load():
+    try:
+        got = json.loads(DRIVE_PENDING_FILE.read_text(encoding="utf-8"))
+        return [g for g in got if isinstance(g, dict) and g.get("path")]
+    except Exception:  # noqa: BLE001 — 無い・壊れている＝控え無し
+        return []
+
+
+def _drive_pending_save(items):
+    try:
+        DRIVE_PENDING_FILE.write_text(
+            json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
+    except Exception as e:  # noqa: BLE001
+        print(f"[drive] 控えの保存に失敗: {e}")
+
+
+def _drive_pending_mark(path, sub, failed):
+    """failed=True なら控えに足す（同じものは1件にまとめる）。False なら外す。"""
+    key = (str(Path(path).resolve()), sub or "")
+    items = [g for g in _drive_pending_load()
+             if (g["path"], g.get("sub", "")) != key]
+    if failed:
+        items.append({"path": key[0], "sub": key[1],
+                      "since": datetime.now(JST).strftime("%Y-%m-%d %H:%M")})
+    _drive_pending_save(items)
+
+
+def _drive_retry_pending_sync():
+    """控えにあるファイルを写し直す。戻り値: (写せた数, 残った数)。
+    手元から消えたファイルは、写しようがないので控えから外す。"""
+    done = 0
+    for g in _drive_pending_load():
+        if not Path(g["path"]).is_file():
+            _drive_pending_mark(g["path"], g.get("sub", ""), False)
+            continue
+        ok, _why = _drive_put_note(g["path"], g.get("sub", ""))
+        if ok:
+            done += 1
+        else:
+            break               # 上限中は1件目で止まる。残りも次の回に回す
+    return done, len(_drive_pending_load())
+
+
+async def _drive_retry_loop():
+    """写し損ねた知見を、30分おきに写し直す（起動直後にも1回）。"""
+    first = True
+    while True:
+        await asyncio.sleep(60 if first else DRIVE_RETRY_SEC)
+        first = False
+        try:
+            if not _drive_pending_load():
+                continue
+            done, left = await asyncio.to_thread(_drive_retry_pending_sync)
+            if done or left:
+                print(f"[drive] 写し損ねた知見を写し直し: 済み {done}件 / 残り {left}件")
+        except Exception as e:  # noqa: BLE001
+            print(f"[drive] 写し直しに失敗: {str(e)[:200]}")
+
+
 def _drive_put_note(path, sub=""):
     """知見ファイルを1つ、ドライブの 知見/[sub/] に上書きで置く。
-    戻り値: (成功したか, 理由)。"""
-    svc = _drive_service()
-    if svc is None:
-        return False, "Googleドライブに繋がっていません"
+    戻り値: (成功したか, 理由)。
+    失敗したら控え（DRIVE_PENDING_FILE）に残し、_drive_retry_loop が後で写す。"""
     p = Path(path)
     if not p.is_file():
         return False, f"ファイルがありません: {p.name}"
+    svc = _drive_service()
+    if svc is None:
+        _drive_pending_mark(p, sub, True)
+        return False, "Googleドライブに繋がっていません"
     try:
         folder = _drive_subfolder(DRIVE_NOTES_FOLDER)
         if sub:
@@ -3406,9 +3476,11 @@ def _drive_put_note(path, sub=""):
         else:
             svc.files().create(body={"name": p.name, "parents": [folder]},
                                media_body=media, fields="id").execute()
+        _drive_pending_mark(p, sub, False)
         return True, ""
     except Exception as e:  # noqa: BLE001
         _log_error("知見のドライブ同期", e)
+        _drive_pending_mark(p, sub, True)
         return False, str(e)[:120]
 
 
@@ -15687,6 +15759,7 @@ async def on_ready():
         _track(asyncio.create_task(_weekly_channel_loop()))
         _track(asyncio.create_task(_drive_watch_loop()))
         _track(asyncio.create_task(_trend_drive_loop()))
+        _track(asyncio.create_task(_drive_retry_loop()))
         # 再起動前に投入したモーション生成があれば、完了監視を再開する
         job = _load_motion_job()
         if job and job.get("cid") and time.time() - job.get("submitted_at", 0) < 3600:

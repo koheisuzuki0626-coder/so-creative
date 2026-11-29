@@ -6921,6 +6921,70 @@ def run():
           '_alert_once_sync, "claude_auth"' in _rc, True)
     check("成功時に解除する", '_alert_clear("claude_auth")' in _rc, True)
 
+    print("■ 写し損ねた知見は控えに残り、あとで写し直される")
+    # 事故（2026-11-30）：ドライブの1日の上限を使い切った日に、知見の同期が
+    # 「User rate limit exceeded」で13回失敗し、やり直されずに捨てられていた。
+    class _Exec:
+        def __init__(self, ret=None, err=None):
+            self.ret, self.err = ret, err
+
+        def execute(self):
+            if self.err:
+                raise self.err
+            return self.ret
+
+    class _Files:
+        def __init__(self, fail):
+            self.fail, self.created = fail, 0
+
+        def list(self, **_k):
+            return _Exec({"files": []},
+                         RuntimeError("User rate limit exceeded") if self.fail else None)
+
+        def create(self, **_k):
+            self.created += 1
+            return _Exec({"id": "x"})
+
+        def update(self, **_k):
+            return _Exec({"id": "x"})
+
+    class _Svc:
+        def __init__(self, fail):
+            self._f = _Files(fail)
+
+        def files(self):
+            return self._f
+
+    _orig_svc, _orig_sub = bot._drive_service, bot._drive_subfolder
+    _note = bot.NOTES_DIR / "drive_retry_test.md"
+    _note.write_text("# テスト\n", encoding="utf-8")
+    try:
+        bot._drive_subfolder = lambda *a, **k: "FOLDER"
+        bot._drive_pending_save([])
+        _down = _Svc(fail=True)
+        bot._drive_service = lambda: _down
+        check("上限中は失敗を返す", bot._drive_put_note(_note)[0], False)
+        bot._drive_put_note(_note)
+        check("失敗したファイルが控えに1件だけ残る（2回失敗しても重複しない）",
+              [_plL.Path(g["path"]).name for g in bot._drive_pending_load()],
+              ["drive_retry_test.md"])
+        check("上限中に写し直しても、控えは残る",
+              bot._drive_retry_pending_sync(), (0, 1))
+        _up = _Svc(fail=False)
+        bot._drive_service = lambda: _up
+        check("上限が戻ったら写し直せて、控えが空になる",
+              bot._drive_retry_pending_sync(), (1, 0))
+        check("写し直しで本当にドライブへ置いた", _up._f.created, 1)
+        bot._drive_pending_mark(bot.NOTES_DIR / "消えたファイル.md", "", True)
+        check("手元から消えたファイルは控えから外す",
+              bot._drive_retry_pending_sync(), (0, 0))
+        check("写し直しの係が起動時に立つ（守り手）",
+              "_drive_retry_loop()" in bot_src(), True)
+    finally:
+        bot._drive_service, bot._drive_subfolder = _orig_svc, _orig_sub
+        bot._drive_pending_save([])
+        _note.unlink(missing_ok=True)
+
     print("■ テストが本物の記録を汚していないこと")
     # 事故（2026-08-21）：テストを流すたびに本物の history/errors.log へ
     # 偽のエラーが書かれ、ボットは再起動のたびに自己テストを流すので、
