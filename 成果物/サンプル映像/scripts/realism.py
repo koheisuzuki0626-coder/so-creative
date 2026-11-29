@@ -46,7 +46,8 @@ def build_filter(strength, shake=False, lut=None, fps=24):
         f.append("crop=iw/1.03:ih/1.03:"
                  "x='(iw-ow)/2+3*sin(t*1.7)+1.5*sin(t*4.3)':"
                  "y='(ih-oh)/2+2*sin(t*1.3+1)+1*sin(t*3.7)'")
-    f.append(f"fps={fps}")
+    if fps:
+        f.append(f"fps={fps}")   # 0 のときは元のコマ数のまま
     # デジタルの輪郭の立ちすぎを、ほんの少し丸める（負の unsharp）
     f.append(f"unsharp=5:5:{p['soft']}:5:5:0")
     # フィルムの階調：黒を少し持ち上げ、白を少し抑える
@@ -70,7 +71,7 @@ def main():
     ap.add_argument("--strength", choices=list(STRENGTH), default="light")
     ap.add_argument("--shake", action="store_true", help="手持ちの小さな揺れを足す")
     ap.add_argument("--lut", help="最後に当てる LUT（.cube）")
-    ap.add_argument("--fps", type=int, default=24)
+    ap.add_argument("--fps", type=int, default=24, help="0 で元のコマ数のまま（サイトの既存サンプルの作り直しなど）")
     ap.add_argument("--compare", type=float, metavar="秒",
                     help="その秒のコマを、加工前（左）と後（右）で並べた画像を書き出す")
     a = ap.parse_args()
