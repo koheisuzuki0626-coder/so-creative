@@ -70,7 +70,13 @@ try {
         });
         const line = out.buf.split('\n').filter(l => l.startsWith('RESULT')).pop() || '(結果行なし)';
         console.log(`${s.padEnd(14)} ${line}`);
-        if (out.code !== 0) { failed += 1; console.log(out.buf.split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+        if (out.code !== 0) {
+            failed += 1;
+            const fails = out.buf.split('\n').filter(l => l.startsWith('FAIL'));
+            /* 結果行が出ないまま落ちた（例外で止まった）ときは、最後の数行を出す。
+               2026-11-29、4本が「(結果行なし)」だけで落ち、理由が分からなかった */
+            console.log(fails.length ? fails.join('\n') : out.buf.trim().split('\n').slice(-12).join('\n'));
+        }
     }
 } finally {
     stop();
