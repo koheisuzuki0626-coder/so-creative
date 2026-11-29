@@ -15,14 +15,15 @@ AI の映像が AI っぽく見える理由の多くは、生成の後で消せ�
 ⚠️ 音は触らない（そのまま通す）。実写らしさには環境音が効くので、音は別に作る（scripts/se.py）。
 
 使い方:
-  python3 realism.py 入力.mp4 出力.mp4                 # 標準の強さ
-  python3 realism.py 入力.mp4 出力.mp4 --strength light  # 控えめ（企業の会社紹介など、清潔感を残したいとき）
+  python3 realism.py 入力.mp4 出力.mp4                 # 既定は light。すべての動画にこれをかける（2026-11-29 本人の決定）
+  python3 realism.py 入力.mp4 出力.mp4 --strength medium # 中くらい（本人と決めたときだけ）
   python3 realism.py 入力.mp4 出力.mp4 --strength strong # 強め（MV・回想など、フィルムっぽさを出したいとき）
   python3 realism.py 入力.mp4 出力.mp4 --shake           # 手持ちの揺れを足す（三脚に見せたいカットには付けない）
   python3 realism.py 入力.mp4 出力.mp4 --lut grade.cube  # 最後に LUT を当てる
   python3 realism.py 入力.mp4 比較.jpg --compare 2.0     # 2.0秒のコマを、加工前と後で左右に並べた画像にする
 
 全カットに同じ --strength・--lut をかけること（カットごとに変えると、そこで質感が切り替わって見える）。
+light は粒子と階調を整えるだけで色合いはほぼ変えないので、会社紹介・採用・広告・MV のどれにもかけられる。
 """
 import argparse
 import subprocess
@@ -66,7 +67,7 @@ def main():
     ap = argparse.ArgumentParser(description="生成した映像を実写寄せに仕上げる")
     ap.add_argument("src")
     ap.add_argument("out")
-    ap.add_argument("--strength", choices=list(STRENGTH), default="medium")
+    ap.add_argument("--strength", choices=list(STRENGTH), default="light")
     ap.add_argument("--shake", action="store_true", help="手持ちの小さな揺れを足す")
     ap.add_argument("--lut", help="最後に当てる LUT（.cube）")
     ap.add_argument("--fps", type=int, default=24)
