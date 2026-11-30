@@ -150,12 +150,7 @@ def build(g):
         "name": "{g['service']}",
         "serviceType": "{g['service']}",
         "provider": {{ "@id": "{BASE}/#org" }},
-        "areaServed": [
-          {{ "@type": "AdministrativeArea", "name": "愛知県" }},
-          {{ "@type": "AdministrativeArea", "name": "岐阜県" }},
-          {{ "@type": "AdministrativeArea", "name": "三重県" }},
-          {{ "@type": "Country", "name": "日本" }}
-        ],
+        "areaServed": [ {{ "@type": "Country", "name": "日本" }} ],
         "description": "{g['ld_desc']}"{ld_offers}
       }},
       {{
@@ -287,7 +282,7 @@ def build(g):
                 <p class="body-text measure" style="margin-top:28px;">{g['cta_lead']}<a href="works.html">他のジャンルのサンプル</a>もご覧いただけます。</p>
                 <a class="cta-mail" href="mailto:bonvoyage.ti@icloud.com">bonvoyage.ti@icloud.com</a>
                 <p class="cta-actions"><a class="pill pill-invert" href="mailto:bonvoyage.ti@icloud.com">メールで相談する</a></p>
-                <p class="cta-hint"><strong>名古屋市</strong>を拠点に、<strong>愛知・岐阜・三重</strong>を中心としてご相談を承っています。打ち合わせはオンラインで完結し、全国どこからでもご依頼いただけます。</p>
+                <p class="cta-hint"><strong>名古屋市</strong>を拠点に、<strong>全国</strong>からご相談を承っています。打ち合わせはオンラインで完結します。</p>
             </div>
         </section>
 '''

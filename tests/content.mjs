@@ -786,6 +786,7 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
         if (titles.has(t)) check(`title が他のページと重なっていない（${f}）`, false, `${titles.get(t)} と同じ`);
         if (descs.has(d)) check(`description が他のページと重なっていない（${f}）`, false, `${descs.get(d)} と同じ`);
         titles.set(t, f); descs.set(d, f);
+        check(`${f} が地域を絞っていない（商圏は全国）`, !/名古屋・愛知|愛知・岐阜・三重|"AdministrativeArea"/.test(h));
     }
     check('title は16ページとも別の文', titles.size === PUB.length, `${titles.size} 種類`);
     check('description は16ページとも別の文', descs.size === PUB.length, `${descs.size} 種類`);
@@ -1460,7 +1461,10 @@ check('robots.txt でクロールは止めていない', /Allow: \//.test(rb) &&
             check(`${file} に構造化データがある`,
                 /"@type": "Service"/.test(h) && /"@type": "VideoObject"/.test(h)
                 && /"@type": "BreadcrumbList"/.test(h));
-            check(`${file} が地域を書いている`, /名古屋/.test(h) && /愛知/.test(h));
+            /* 2026-11-30：商圏は全国。名古屋は拠点として書くだけで、地域に絞った書き方はしない */
+            check(`${file} が地域を絞っていない`, !/名古屋・愛知|愛知・岐阜・三重/.test(h)
+                && !/"AdministrativeArea"/.test(h), (h.match(/名古屋・愛知|愛知・岐阜・三重/) || [''])[0]);
+            check(`${file} が拠点（名古屋市）を書いている`, /名古屋市/.test(h));
             check(`${file} がサンプルのページへ戻れる`,
                 h.includes(`href="works.html#${anchor}"`));
             check(`works.html の ${anchor} から ${file} へ行ける`,
