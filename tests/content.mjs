@@ -786,6 +786,9 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
         if (titles.has(t)) check(`title が他のページと重なっていない（${f}）`, false, `${titles.get(t)} と同じ`);
         if (descs.has(d)) check(`description が他のページと重なっていない（${f}）`, false, `${descs.get(d)} と同じ`);
         titles.set(t, f); descs.set(d, f);
+        /* 2026-12-01：インタビューは断らず、撮影費が別途かかる・先に相談、に変えた */
+        check(`${f} がインタビューを断っていない`, !/インタビュー[^<]{0,6}<\/b><b>お受けできません|インタビューは、お受けできません|インタビューはお受けしていません/.test(h));
+        check(`${f} が撮影費を無条件に「かからない」と言っていない`, !/撮影費は一切かかりません/.test(h));
         check(`${f} が地域を絞っていない（商圏は全国）`, !/名古屋・愛知|愛知・岐阜・三重|"AdministrativeArea"/.test(h));
     }
     check('title は16ページとも別の文', titles.size === PUB.length, `${titles.size} 種類`);
