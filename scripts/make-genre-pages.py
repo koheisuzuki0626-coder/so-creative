@@ -186,7 +186,7 @@ def build(g):
         <section class="section section-alt">
             <div class="wrap reveal">
                 <h2 class="headline">料金</h2>
-                <p class="body-text measure">尺と本数で決まります。表示はすべて税込で、<b>消費税は申し受けません</b>（適格請求書発行事業者の登録なし）。出演者の手配費・撮影費はかかりません（インタビューを入れる場合のみ、撮影費が別途かかります）。</p>
+                <p class="body-text measure">尺と本数で決まります。表示はすべて税込で、<b>消費税は申し受けません</b>（適格請求書発行事業者の登録なし）。出演者の手配費・撮影費はかかりません（インタビューを入れる場合のみ、撮影費 1日 ¥120,000 が別途かかります）。</p>
 {price_table(g['secs'], g['tier_heads'])}
                 <p class="body-text measure" style="margin-top:18px">{g['price_note']}</p>
                 <p class="body-text measure"><b>2本目以降は、1本につき ¥80,000 とその本の尺ぶんだけが乗ります（企画・構成費は1案件に1回なので、2本目にはかかりません）。</b>{g['second_note']}</p>

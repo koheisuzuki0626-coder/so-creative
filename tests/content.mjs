@@ -637,6 +637,8 @@ check('ナレーションなしの差し引きが計算機と文言で同じ',
    文字列一致では拾えなくなった。名古屋の事業者として正しい型で出すため */
 const org = ld.find(d => d['@graph'])?.['@graph']
     ?.find(x => [].concat(x['@type']).includes('Organization')) || {};
+check('採用ページに撮影費の額がある', /撮影費[^。<]{0,6}1日 ¥120,000/.test(readFileSync(`${ROOT}/recruit-video.html`, 'utf8')));
+check('料金ページに撮影費の額がある', /撮影費 1日 ¥120,000/.test(pricingHtml));
 check('構造化データに代表者', org.founder?.name === '鈴木 宏平');
 check('構造化データの所在地は市区町村まで',
     org.address?.addressRegion === '愛知県' && org.address?.addressLocality === '名古屋市' && !org.address?.streetAddress);
@@ -788,6 +790,8 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
         titles.set(t, f); descs.set(d, f);
         /* 2026-12-01：インタビューは断らず、撮影費が別途かかる・先に相談、に変えた */
         check(`${f} がインタビューを断っていない`, !/インタビュー[^<]{0,6}<\/b><b>お受けできません|インタビューは、お受けできません|インタビューはお受けしていません/.test(h));
+        /* 2026-12-01：撮影費は1日12万円。額を書くならこの額だけ（見積書 make_doc.py の SHOOT_DAY と同じ） */
+        check(`${f} の撮影費の額が1日 ¥120,000 にそろっている`, (h.match(/撮影費[^。<]{0,12}¥[\d,]+/g) || []).every((m) => /1日 ¥120,000/.test(m)));
         check(`${f} が撮影費を無条件に「かからない」と言っていない`, !/撮影費は一切かかりません/.test(h));
         check(`${f} が地域を絞っていない（商圏は全国）`, !/名古屋・愛知|愛知・岐阜・三重|"AdministrativeArea"/.test(h));
     }
