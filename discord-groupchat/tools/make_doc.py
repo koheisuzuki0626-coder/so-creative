@@ -56,10 +56,12 @@ NO_NARRATION = 25000
 MATSU_TO_AI = 70000                 # 松に込みの「ナレーター手配1回ぶん」を返す額
 REVISIONS = {"梅": 2, "竹": 3, "松": 3}
 # 初回のご依頼の値引き（2026-11-23・本人の決定）。サイトの assets/pricing.js の PROMO と同じ。
-#   1社につき最初の1案件・合計から20%・2027年8月末までのご依頼。
+#   1社につき最初の1案件・合計から20%。
+#   2026-11-30：期限は未定（本人の決定）。決めたら FIRST_UNTIL に日付を入れれば、
+#   見積書の行に「〇年〇月末までのご依頼」が出て、期限後の発行日では付けられなくなる。
 #   --first を付けた時だけ行が入る（付け忘れても定価のまま＝高く出る側に倒れる）。
 FIRST_RATE = 0.2
-FIRST_UNTIL = datetime.date(2027, 8, 31)
+FIRST_UNTIL = None
 TIER_NOTE = {"梅": "梅（標準）／人物は出ません",
              "竹": "竹（上）／登場人物2人まで",
              "松": "松（特上）／登場人物3人まで・人物ナレーション1名込み"}
@@ -160,7 +162,8 @@ def calc(tier, sec, count, nar, first=False):
     if first:
         off = -round(total * FIRST_RATE)
         rows.append(("初回のご依頼の値引き",
-                     f"合計から{round(FIRST_RATE * 100)}%（{FIRST_UNTIL.year}年{FIRST_UNTIL.month}月末までのご依頼）",
+                     f"合計から{round(FIRST_RATE * 100)}%"
+                     + (f"（{FIRST_UNTIL.year}年{FIRST_UNTIL.month}月末までのご依頼）" if FIRST_UNTIL else ""),
                      off))
         total += off
     return rows, total
@@ -235,12 +238,12 @@ def main(argv=None):
                     help="契約書：第13条（楽曲を扱う場合の特約）を差し込む。"
                          "MV・リリックビデオ・社歌など、甲が楽曲を用意する案件だけ")
     ap.add_argument("--first", action="store_true",
-                    help="初回のご依頼の値引き（20%・2027年8月末までのご依頼）を入れる")
+                    help="初回のご依頼の値引き（合計の20%）を入れる")
     ap.add_argument("--out", help="書き出し先のPDF")
     a = ap.parse_args(argv)
 
     day = (datetime.date.fromisoformat(a.date) if a.date else datetime.date.today())
-    if a.first and day > FIRST_UNTIL:
+    if a.first and FIRST_UNTIL and day > FIRST_UNTIL:
         ap.error(f"初回の値引きは {FIRST_UNTIL} までのご依頼が対象です（発行日 {day}）")
     rows, total = calc(a.tier, a.sec, a.count, a.nar, first=a.first)
     common = {

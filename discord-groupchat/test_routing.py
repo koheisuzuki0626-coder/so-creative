@@ -4279,6 +4279,13 @@ def run():
     check("初回割引は全組み合わせで定価の8割・最後の行", _ngF[:3], [])
     check("付けなければ割引の行は出ない",
           any(r[0] == "初回のご依頼の値引き" for r in _md.calc("竹", 60, 1, "ai")[0]), False)
+    # 2026-11-30：期限は未定（FIRST_UNTIL = None）。行に日付を出さない
+    check("期限が未定のあいだは、値引きの行に期限を書かない",
+          "月末" in _md.calc("竹", 60, 1, "ai", first=True)[0][-1][1], False)
+    # 期限を入れたときの守り（期限後の発行日では付けられない）は、仮の日付で効くことを確かめる
+    import datetime as _dtF
+    _saveF = _md.FIRST_UNTIL
+    _md.FIRST_UNTIL = _dtF.date(2027, 8, 31)
     try:
         import contextlib as _ctxF
         import io as _ioF
@@ -4287,7 +4294,9 @@ def run():
         _late = "期限後なのに通ってしまった"
     except SystemExit:
         _late = "ok"
-    check("期限（2027年8月末）を過ぎた発行日では初回割引を付けられない", _late, "ok")
+    finally:
+        _md.FIRST_UNTIL = _saveF
+    check("期限を入れたら、過ぎた発行日では初回割引を付けられない", _late, "ok")
     # リサーチのまとめに出す概算（_quote_text）も同じ式で出す。
     # 2026-09-24：ここだけ「ナレーション一律＋3万円」という、サイトにも
     # 見積書にも無い式が残っていた。松の既定が2.5万円高く出ていた。
