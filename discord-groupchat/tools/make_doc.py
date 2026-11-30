@@ -53,6 +53,9 @@ PER_SEC = {"梅": 4000, "竹": 5400, "松": 8000}
 EXTRA_CUT = 80000                   # サイトの PRICE.perExtra。2本目以降の1本ぶん
 NARRATION_HUMAN = 70000
 NO_NARRATION = 25000
+# 2026-12-01：社員インタビューを入れる場合だけ撮影する。1日 ¥120,000（サイトの表記と同じ）。
+# 初回の値引きは「合計から20%」なので、撮影費も合計に入れてから引く。
+SHOOT_DAY = 120000
 MATSU_TO_AI = 70000                 # 松に込みの「ナレーター手配1回ぶん」を返す額
 REVISIONS = {"梅": 2, "竹": 3, "松": 3}
 # 初回のご依頼の値引き（2026-11-23・本人の決定）。サイトの assets/pricing.js の PROMO と同じ。
@@ -121,7 +124,7 @@ def lead_time(tier, sec, count, nar):
     return f"約{weeks}週間"
 
 
-def calc(tier, sec, count, nar, first=False):
+def calc(tier, sec, count, nar, first=False, shoot_days=0):
     """内訳の行と合計を返す。nar は ai / human / none。
     first=True で初回のご依頼の値引き（合計の20%）を最後の行に足す。"""
     rows, total = [], 0
@@ -159,6 +162,10 @@ def calc(tier, sec, count, nar, first=False):
         back = -NO_NARRATION * count
         rows.append(("ナレーションなし", f"{count}本ぶん お引きします", back))
         total += back
+    if shoot_days:
+        fee = SHOOT_DAY * shoot_days
+        rows.append(("撮影（インタビュー）", f"{shoot_days}日 × ¥{yen(SHOOT_DAY)}", fee))
+        total += fee
     if first:
         off = -round(total * FIRST_RATE)
         rows.append(("初回のご依頼の値引き",
@@ -239,13 +246,15 @@ def main(argv=None):
                          "MV・リリックビデオ・社歌など、甲が楽曲を用意する案件だけ")
     ap.add_argument("--first", action="store_true",
                     help="初回のご依頼の値引き（合計の20%）を入れる")
+    ap.add_argument("--shoot", type=int, default=0,
+                    help="インタビュー撮影の日数（1日 ¥120,000）。撮らないなら省略")
     ap.add_argument("--out", help="書き出し先のPDF")
     a = ap.parse_args(argv)
 
     day = (datetime.date.fromisoformat(a.date) if a.date else datetime.date.today())
     if a.first and FIRST_UNTIL and day > FIRST_UNTIL:
         ap.error(f"初回の値引きは {FIRST_UNTIL} までのご依頼が対象です（発行日 {day}）")
-    rows, total = calc(a.tier, a.sec, a.count, a.nar, first=a.first)
+    rows, total = calc(a.tier, a.sec, a.count, a.nar, first=a.first, shoot_days=a.shoot)
     common = {
         "件名": a.title,
     }
