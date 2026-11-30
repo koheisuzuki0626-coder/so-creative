@@ -194,7 +194,7 @@ def build(g):
                 <p class="body-text measure">尺と本数で決まります。表示はすべて税込で、<b>消費税は申し受けません</b>（適格請求書発行事業者の登録なし）。出演者の手配費・撮影費は一切かかりません。</p>
 {price_table(g['secs'], g['tier_heads'])}
                 <p class="body-text measure" style="margin-top:18px">{g['price_note']}</p>
-                <p class="body-text measure"><b>2本目以降は、制作費 ¥100,000 とその本の尺ぶんだけが乗ります（企画・構成費は1案件に1回なので、2本目にはかかりません）。</b>{g['second_note']}</p>
+                <p class="body-text measure"><b>2本目以降は、1本につき ¥80,000 とその本の尺ぶんだけが乗ります（企画・構成費は1案件に1回なので、2本目にはかかりません）。</b>{g['second_note']}</p>
                 <div class="genre-calc">
                     <p class="genre-calc-head">条件を変えて、いくらになるか</p>
                     <div class="calc" data-calc-len="{g['sample_sec']}" data-calc-id="{g['uid']}" data-calc-where="page-{g['uid']}"></div>

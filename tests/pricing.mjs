@@ -646,9 +646,11 @@ const over = mailLens.filter((x) => x.len >= 1800);
 check('最長の組み合わせでも mailto が収まる', over.length === 0,
     JSON.stringify(mailLens.sort((a, b) => b.len - a.len).slice(0, 3)));
 
-/* 2026-11-23：初回のご依頼は20%引き（2027年8月末まで）。定価の表示は変えず、
+/* 2026-11-23：初回のご依頼は20%引き（期限は 11-30 に未定へ変更）。定価の表示は変えず、
    合計の下に割引後の額を1行添える。期限を過ぎたら行ごと消える */
-const promoOn = Date.now() <= new Date('2027-08-31T23:59:59+09:00').getTime();
+/* 2026-11-30：期限は未定（PROMO.until = null）。決めたら下の null を同じ日付にする */
+const PROMO_UNTIL = null;
+const promoOn = !PROMO_UNTIL || Date.now() <= new Date(`${PROMO_UNTIL}T23:59:59+09:00`).getTime();
 for (const [t, sec, n, nar] of [['ume', 15, 1, 'ai'], ['take', 120, 1, 'ai'], ['matsu', 60, 3, 'none']]) {
     const ti = TIERS.find((x) => x.id === t);
     await page.locator(`#calc-tier .calc-opt[data-tier="${t}"]`).click();

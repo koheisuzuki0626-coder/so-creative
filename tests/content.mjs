@@ -2189,6 +2189,14 @@ for (const w of [390, 800, 1280]) {
         bad.length ? `${bad.length}件ずれ: ${bad.slice(0, 3).join(' / ')}` : `${seen}件を確認`);
 }
 
+/* 2026-11-30：10-14 の改定（企画・構成費 ¥120,000 ＋ 2本目以降 ¥80,000）の前の書き方が、
+   トップの FAQ・quality・ジャンル6枚に残っていた。式は計算機と同じでも、文が古いと見積りと食い違う */
+{
+    const stale = [/制作費\s*¥100,000/, /構成費\s*[（(]?¥80,000/];
+    const hit = PUBLIC_PAGES.filter(f => stale.some(re => re.test(readFileSync(`${ROOT}/${f}`, 'utf8'))));
+    check('公開ページに改定前の料金の書き方（制作費 ¥100,000／企画・構成費 ¥80,000）が無い', hit.length === 0, hit.join(', '));
+}
+
 await browser.close();
 
 report();
