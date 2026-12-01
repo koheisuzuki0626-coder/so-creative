@@ -283,14 +283,17 @@
                  取りに行ってしまい、省データ設定の人の通信を使ってから止めることになる
                  （2026-10-20、実測で webm のリクエストが出ていた）。
                  自動で流す環境では、下のスクリプトが即 "metadata" へ上げる。 -->
+            <!-- 2026-12-01：カットの順番を入れ替えた（工場の加工のカットから始まる）。
+                 最初の画が餃子だと食品の会社に見えたため（広告代理店役のレビュー）。
+                 映像は作り直さず、キーフレームの切れ目でつなぎ替えただけ（画質は元と同じ） -->
             <video class="hero-video" id="hero-video" muted loop playsinline preload="none"
                    poster="assets/works/hero-reel.jpg?v=0570e041">
                 <!-- type にコーデックまで書く。"video/webm" だけだと iOS Safari が
                      「再生できる」と答えてから VP9 で失敗し、mp4 に落ちずにポスターで
                      止まることがある（＝動画が流れていないように見える）。
                      mp4 は High / Level 4.0。Level 5.0 だと古い iPhone が再生できない -->
-                <source src="assets/works/hero-reel.webm?v=a634840a" type="video/webm; codecs=vp9">
-                <source src="assets/works/hero-reel.mp4?v=237ece07" type="video/mp4; codecs=avc1.640028">
+                <source src="assets/works/hero-reel.webm?v=e070bfad" type="video/webm; codecs=vp9">
+                <source src="assets/works/hero-reel.mp4?v=a4f19dcd" type="video/mp4; codecs=avc1.640028">
             </video>
         </div>
         <div class="hero-inner">
@@ -973,18 +976,6 @@
         (() => {
             let v = document.getElementById('hero-video');   // 作り直すので let
             if (!v) return;
-            /* 2026-12-01：最初の画を餃子（食品の会社に見える）ではなく、2本目の
-               工場の加工のカット（71コマ目＝2.96秒）から始める。何をする会社かを
-               最初の1秒で伝えるため（広告代理店役のレビュー）。
-               映像ファイルは作り直さない。元の高画質が残っておらず、作り直すと画が荒れる。
-               飛ばすのは最初の1周の頭だけで、2周目からは餃子も含めてそのまま流れる。
-               ポスター（hero-reel.jpg）も同じコマにしてある。
-               ⚠️ rebuild() は直前の currentTime に戻すので、ここは最初の1回だけでよい */
-            const HERO_START = 71 / 24;
-            v.addEventListener('loadedmetadata', (e) => {
-                const el = e.target;
-                if (el.currentTime < 0.05) { try { el.currentTime = HERO_START; } catch (_) { /* 先頭のまま */ } }
-            }, { once: true });
             const still = window.matchMedia('(prefers-reduced-motion: reduce)');
             /* 背景の映像は 1MB ある。9/26 までは opacity 0.16 の質感でしかなかったので、
                狭い画面では取りに行かせていなかった。9/29 から開いた直後の画面は映像そのものに
