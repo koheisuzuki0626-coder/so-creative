@@ -54,7 +54,7 @@ EXTRA_CUT = 80000                   # サイトの PRICE.perExtra。2本目以�
 NARRATION_HUMAN = 70000
 NO_NARRATION = 25000
 # 2026-12-01：社員インタビューを入れる場合だけ撮影する。1日 ¥120,000（サイトの表記と同じ）。
-# 初回の値引きは「合計から20%」なので、撮影費も合計に入れてから引く。
+# 機材費はすべて込み。初回の値引きは撮影費にもかける（本人決定 12-01）＝合計に入れてから引く。
 SHOOT_DAY = 120000
 MATSU_TO_AI = 70000                 # 松に込みの「ナレーター手配1回ぶん」を返す額
 REVISIONS = {"梅": 2, "竹": 3, "松": 3}
@@ -164,7 +164,7 @@ def calc(tier, sec, count, nar, first=False, shoot_days=0):
         total += back
     if shoot_days:
         fee = SHOOT_DAY * shoot_days
-        rows.append(("撮影（インタビュー）", f"{shoot_days}日 × ¥{yen(SHOOT_DAY)}", fee))
+        rows.append(("撮影（インタビュー）", f"{shoot_days}日 × ¥{yen(SHOOT_DAY)}（機材費込み）", fee))
         total += fee
     if first:
         off = -round(total * FIRST_RATE)
