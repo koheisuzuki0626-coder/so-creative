@@ -26,7 +26,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap">
-    <link rel="stylesheet" href="assets/site.css?v=9e833bd2">
+    <link rel="stylesheet" href="assets/site.css?v=64ebea0e">
     <!-- JSが動く端末にだけ出現アニメーションを掛ける。この1行が無いと、
          JSが届く前や動かないときにページが真っ白になる（2026-09-24） -->
     <script>document.documentElement.classList.add('js');</script>
@@ -284,7 +284,7 @@
                  （2026-10-20、実測で webm のリクエストが出ていた）。
                  自動で流す環境では、下のスクリプトが即 "metadata" へ上げる。 -->
             <video class="hero-video" id="hero-video" muted loop playsinline preload="none"
-                   poster="assets/works/hero-reel.jpg?v=2cd2058d">
+                   poster="assets/works/hero-reel.jpg?v=0570e041">
                 <!-- type にコーデックまで書く。"video/webm" だけだと iOS Safari が
                      「再生できる」と答えてから VP9 で失敗し、mp4 に落ちずにポスターで
                      止まることがある（＝動画が流れていないように見える）。
@@ -486,7 +486,7 @@
                 </a></li>
             </ul>
             <p class="cta-actions reveal" style="margin-top:28px">
-                <a class="pill pill-solid" href="works.html">サンプルを10本まとめて見る（尺・カット数つき）</a></p>
+                <a class="pill pill-solid" href="works.html">サンプルを12本まとめて見る（尺・カット数つき）</a></p>
         </div>
     </section>
 
@@ -973,6 +973,18 @@
         (() => {
             let v = document.getElementById('hero-video');   // 作り直すので let
             if (!v) return;
+            /* 2026-12-01：最初の画を餃子（食品の会社に見える）ではなく、2本目の
+               工場の加工のカット（71コマ目＝2.96秒）から始める。何をする会社かを
+               最初の1秒で伝えるため（広告代理店役のレビュー）。
+               映像ファイルは作り直さない。元の高画質が残っておらず、作り直すと画が荒れる。
+               飛ばすのは最初の1周の頭だけで、2周目からは餃子も含めてそのまま流れる。
+               ポスター（hero-reel.jpg）も同じコマにしてある。
+               ⚠️ rebuild() は直前の currentTime に戻すので、ここは最初の1回だけでよい */
+            const HERO_START = 71 / 24;
+            v.addEventListener('loadedmetadata', (e) => {
+                const el = e.target;
+                if (el.currentTime < 0.05) { try { el.currentTime = HERO_START; } catch (_) { /* 先頭のまま */ } }
+            }, { once: true });
             const still = window.matchMedia('(prefers-reduced-motion: reduce)');
             /* 背景の映像は 1MB ある。9/26 までは opacity 0.16 の質感でしかなかったので、
                狭い画面では取りに行かせていなかった。9/29 から開いた直後の画面は映像そのものに

@@ -618,6 +618,13 @@ h1, h2, h3, .display, .headline, .subhead { text-wrap: balance; }
    em は意味づけのために残す（見た目だけ地の色に揃える） */
 .hero h1 em { font-style: normal; color: inherit; }
 .hero-lead { margin: 26px auto 0; max-width: 760px; }
+/* 2026-12-01：説明文が映像の明るい所（餃子・空）に灰色で乗ると読めなかった
+   （広告代理店役のレビュー／スマホで特にひどい）。見出しと同じ白に寄せ、
+   映像の上でも読めるよう影を敷く */
+.hero .hero-lead {
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 18px rgba(0, 0, 0, 0.55);
+}
 .hero-chips {
     list-style: none;
     margin: 32px 0 0;
