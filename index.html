@@ -285,15 +285,21 @@
                  自動で流す環境では、下のスクリプトが即 "metadata" へ上げる。 -->
             <!-- 2026-12-01：カットの順番を入れ替えた（工場の加工のカットから始まる）。
                  最初の画が餃子だと食品の会社に見えたため（広告代理店役のレビュー）。
-                 映像は作り直さず、キーフレームの切れ目でつなぎ替えただけ（画質は元と同じ） -->
+                 同日、画質が悪い（0.28Mbps）と言われ、25カットを元のサンプル動画から切り出し直した。
+                 各カットの出どころは成果物の外（作業メモ）にある。餃子は元より6コマ短い -->
             <video class="hero-video" id="hero-video" muted loop playsinline preload="none"
-                   poster="assets/works/hero-reel.jpg?v=0570e041">
+                   poster="assets/works/hero-reel.jpg?v=1e51cb30">
                 <!-- type にコーデックまで書く。"video/webm" だけだと iOS Safari が
                      「再生できる」と答えてから VP9 で失敗し、mp4 に落ちずにポスターで
                      止まることがある（＝動画が流れていないように見える）。
                      mp4 は High / Level 4.0。Level 5.0 だと古い iPhone が再生できない -->
-                <source src="assets/works/hero-reel.webm?v=e070bfad" type="video/webm; codecs=vp9">
-                <source src="assets/works/hero-reel.mp4?v=a4f19dcd" type="video/mp4; codecs=avc1.640028">
+                <!-- 2026-12-01：画質を上げた（元のサンプル動画から切り出し直し・約1.2Mbps）。
+                     重くなったぶん、狭い画面には 1280×720 の軽い版（約0.7Mbps）を先に出す。
+                     media を読まない古いブラウザは上から順に取るので、軽い版が流れるだけで壊れない -->
+                <source src="assets/works/hero-reel-sp.webm?v=1ed7dda3" type="video/webm; codecs=vp9" media="(max-width: 760px)">
+                <source src="assets/works/hero-reel-sp.mp4?v=2b61559a" type="video/mp4; codecs=avc1.640028" media="(max-width: 760px)">
+                <source src="assets/works/hero-reel.webm?v=97b59514" type="video/webm; codecs=vp9">
+                <source src="assets/works/hero-reel.mp4?v=62ca5cd6" type="video/mp4; codecs=avc1.640028">
             </video>
         </div>
         <div class="hero-inner">

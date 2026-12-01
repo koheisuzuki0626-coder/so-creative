@@ -1713,7 +1713,7 @@ check('退職時の書面を引用していない',
            二度と再生できなかった。自動で流さないことと、流せないことは別物。
            指定を残したまま止め、本人が押せる出口を1つ用意する */
         check('動きを減らす設定でも、映像の指定は消さない（本人が流せる）',
-            await still.locator('#hero-video source').count() === 2);
+            await still.locator('#hero-video source').count() === 4);   // 2026-12-01 からスマホ用の軽い版が2本増えた
         check('動きを減らす設定では、再生ボタンが出ている',
             await still.locator('.hero-play').isVisible());
         check('再生ボタンを押せば、動きを減らす設定でも再生が始まる', await (async () => {
@@ -2184,7 +2184,8 @@ for (const w of [390, 800, 1280]) {
        2026-10-06：動画に版が無かったため、30秒→60秒に差し替えても
        ブラウザが古い30秒版を使い続けた。CSSだけ塞いでも足りなかった。 */
     for (const a of ['assets/site.css', 'assets/works/hero-reel.mp4',
-                     'assets/works/hero-reel.webm', 'assets/works/hero-reel.jpg']) {
+                     'assets/works/hero-reel.webm', 'assets/works/hero-reel.jpg',
+                     'assets/works/hero-reel-sp.mp4', 'assets/works/hero-reel-sp.webm']) {
         if (existsSync(`${ROOT}/${a}`)) want.set(a, hash(a));
     }
     const bad = [];

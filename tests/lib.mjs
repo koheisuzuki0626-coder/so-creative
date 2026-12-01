@@ -248,7 +248,20 @@ export async function open(pw, { width = 1280, height = 900, mobile = false, pag
     const errors = [];
     p.on('pageerror', (e) => errors.push(String(e)));
     await mockFonts(p); await mockYtimg(p);
-    await p.goto(`${BASE}/${file}`, { waitUntil: 'networkidle' });
+    /* ⚠️ networkidle では待たない（2026-12-01）。ヒーロー映像を高画質（約11MB）にしたら、
+       ブラウザが映像を少しずつ読み続けるので通信が終わらず、全スイートが入口で止まった。
+       11/29 に「重くしたら止まった」ので画質を落とした件の正体もこれ（サイトは壊れていない）。
+       映像・音声【以外】の通信が 500ms 途切れたら読み込み完了とみなす。 */
+    const inflight = new Set();
+    const isMedia = (r) => r.resourceType() === 'media' || /\.(mp4|webm)(\?|$)/.test(r.url());
+    p.on('request', (r) => { if (!isMedia(r)) inflight.add(r); });
+    const done = (r) => inflight.delete(r);
+    p.on('requestfinished', done); p.on('requestfailed', done);
+    await p.goto(`${BASE}/${file}`, { waitUntil: 'load' });
+    for (let quiet = 0, t = 0; quiet < 500 && t < 15000; t += 50) {
+        await p.waitForTimeout(50);
+        quiet = inflight.size ? 0 : quiet + 50;
+    }
     await p.evaluate(() => document.fonts.ready);
     await p.waitForTimeout(500);
     p.__errors = errors;
