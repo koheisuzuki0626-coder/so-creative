@@ -637,8 +637,10 @@ check('ナレーションなしの差し引きが計算機と文言で同じ',
    文字列一致では拾えなくなった。名古屋の事業者として正しい型で出すため */
 const org = ld.find(d => d['@graph'])?.['@graph']
     ?.find(x => [].concat(x['@type']).includes('Organization')) || {};
-check('採用ページに撮影費の額がある', /撮影費[^。<]{0,6}1日 ¥120,000/.test(readFileSync(`${ROOT}/recruit-video.html`, 'utf8')));
-check('料金ページに撮影費の額がある', /撮影費 1日 ¥120,000/.test(pricingHtml));
+/* 2026-12-01：撮影費の額は料金ページの1か所だけに書く（本人の指示）。ほかのページは #shoot へリンクする */
+check('料金ページに撮影費の額がある（#shoot）', /id="shoot"[^<]*撮影費 1日 ¥120,000（機材費込み・交通費は実費）/.test(pricingHtml));
+check('撮影費の額は料金ページの1か所だけ', PUBLIC_PAGES.filter((p) => /1日 ¥120,000/.test(readFileSync(`${ROOT}/${p}`, 'utf8'))).join(',') === 'pricing.html'
+    && (pricingHtml.match(/1日 ¥120,000/g) || []).length === 1);
 check('構造化データに代表者', org.founder?.name === '鈴木 宏平');
 check('構造化データの所在地は市区町村まで',
     org.address?.addressRegion === '愛知県' && org.address?.addressLocality === '名古屋市' && !org.address?.streetAddress);
