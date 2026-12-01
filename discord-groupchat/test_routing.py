@@ -4250,6 +4250,7 @@ def run():
     check("竹60秒・AI＋撮影1日＝564,000", _md.calc("竹", 60, 1, "ai", shoot_days=1)[1], 564000)
     check("初回20%引きは撮影費にもかかる（竹60秒・AI＋撮影1日→451,200）",
           _md.calc("竹", 60, 1, "ai", first=True, shoot_days=1)[1], 451200)
+    check("撮影の交通費は実費（合計に入れない・備考に出す）", "実費" in _md.SHOOT_TRAVEL_NOTE and "SHOOT_TRAVEL_NOTE" in _make_doc_src(), True)
     check("撮影しないなら撮影の行が出ない", not any("撮影" in r[0] for r in _md.calc("竹", 60, 1, "ai")[0]), True)
     # 尺の行は【必ず1本】。2026-10-14 まで段ごとに金額の行を分けていたが、
     # お客様から見ると「なぜ尺が2行あるのか」が分からない（本人の指摘）。

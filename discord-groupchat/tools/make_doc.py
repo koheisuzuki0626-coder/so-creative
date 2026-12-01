@@ -56,6 +56,8 @@ NO_NARRATION = 25000
 # 2026-12-01：社員インタビューを入れる場合だけ撮影する。1日 ¥120,000（サイトの表記と同じ）。
 # 機材費はすべて込み。初回の値引きは撮影費にもかける（本人決定 12-01）＝合計に入れてから引く。
 SHOOT_DAY = 120000
+# 交通費は実費精算（本人決定 12-01）。見積の合計には入れず、備考に1行出す。
+SHOOT_TRAVEL_NOTE = "撮影の交通費は実費をご精算いただきます（見積額には含みません）。"
 MATSU_TO_AI = 70000                 # 松に込みの「ナレーター手配1回ぶん」を返す額
 REVISIONS = {"梅": 2, "竹": 3, "松": 3}
 # 初回のご依頼の値引き（2026-11-23・本人の決定）。サイトの assets/pricing.js の PROMO と同じ。
@@ -268,7 +270,8 @@ def main(argv=None):
             "段": TIER_NOTE[a.tier],
             "納期": lead_time(a.tier, a.sec, a.count, a.nar),
             "修正": REVISIONS[a.tier],
-            "備考": f"<li>{a.note}</li>" if a.note else "",
+            "備考": (f"<li>{SHOOT_TRAVEL_NOTE}</li>" if a.shoot else "")
+                    + (f"<li>{a.note}</li>" if a.note else ""),
         }
     elif a.kind == "納品書":
         # 支払の起算は納品日（契約書 第5条2項）。この書面が日付の記録になる。
