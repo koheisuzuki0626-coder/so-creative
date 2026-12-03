@@ -9663,6 +9663,8 @@ def _r_status(c):
             and not _USER_REPORT_RE.search(c.text)
             and not re.search(
                 "作って|作りたい|つくって|生成して|作成して|描いて|アニメ化", c.text)
+            # 「動画のプロンプトちょうだい」は文章の依頼で、進捗の確認ではない（2026-12-03）
+            and not _WANTS_TEXT_RE.search(c.text)
             and not _CONTENT_Q_RE.search(c.text)   # 中身への質問は会話へ
             and not _asks_where_but_general(c)     # 一般的な質問は会話へ
             and not _progress_q_but_general(c)     # 長い問いは一般論（世の中の話）
@@ -10357,6 +10359,11 @@ def _r_maker_fallback(c):
     if (not c.has_attachments and _wants_action(c.text) and not c.is_question
             # 「ジェミニで調べて」「ジェミニで要約して」は生成の依頼ではない
             and not _NOT_GEN_VERB_RE.search(c.text)
+            # 【文章】を頼まれているなら、作り手の名前があっても生成にしない。
+            # 事故（2026-12-03）：「geminiに貼るカスタム指示のプロンプト作成して」の
+            # 「geminiに」を名指しと読み、画像生成の9項目の聞き返しを出した。
+            # 本人が欲しかったのは、コピペできるプロンプトの文章だった
+            and not _WANTS_TEXT_RE.search(c.text)
             # 何を作るかが書かれている時だけ。「ヒッグスフィールドで作って」だけなら
             # 直前の依頼を引き継ぐ _r_maker_only に任せる
             and _has_subject(c.text)):
