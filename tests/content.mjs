@@ -519,6 +519,7 @@ check('金額の表示は税込で揃っている',
         const got = await wp.evaluate(() => [...document.querySelectorAll('.calc')].map((c) => ({
             where: c.dataset.calcWhere,
             len: Number(c.dataset.calcLen),
+            tier: c.dataset.calcTier || 'ume',
             total: Number((c.querySelector('[data-c="total"]')?.textContent || '').replace(/[^\d]/g, '')),
             /* ラジオの name が台ごとに違うこと。同じだと別の台の選択が外れる */
             names: [...new Set([...c.querySelectorAll('input[type="radio"]')].map((i) => i.name))],
@@ -530,9 +531,11 @@ check('金額の表示は税込で揃っている',
         for (const g of got) {
             check(`${g.where} の計算機がその記事の中にある`, g.inArticle === g.where, String(g.inArticle));
             check(`${g.where} がサンプルの実尺で始まる`, g.len === SEC[g.where], `${g.len}/${SEC[g.where]}`);
-            /* 初期は梅・1本・AIナレーション。表と同じ 基本料金＋秒単価×尺 */
+            /* 初期は1本・AIナレーション。段はサンプルの登場人物に合わせる（data-calc-tier・2026-12-06）。
+               人が出ているサンプルの横に梅（人物なし）の額を出すと「頼めない一番安い額」に見えた（反証役） */
+            const t0 = TIERS.find((t) => t.id === g.tier) || TIERS[0];
             check(`${g.where} の初期の額がモデルと合っている`,
-                g.total === listPrice(TIERS[0], g.len), String(g.total));
+                g.total === listPrice(t0, g.len), `${g.total} / ${t0.label}`);
             check(`${g.where} のラジオが他の台と混ざらない`,
                 g.names.length === 2 && g.names.every((n) => n.endsWith(`-${g.where.replace('genre-', '')}`)),
                 g.names.join());
@@ -623,7 +626,7 @@ check('金額の表示は税込で揃っている',
         !/年に1本|年1本|どこの会社も|みなさん/.test(svc), svc.slice(0, 60));
     const hero = await page.locator('.hero-inner').innerText();
     check('ヒーローもできることで書いている',
-        /最短2週間で納品/.test(hero) && /訴求違い/.test(hero));
+        /納品まで約4週間〜/.test(hero) && /訴求違い/.test(hero));
 }
 check('人物ナレーションの追加料金が FAQ と計算機で同じ',
     /1名 ¥70,000〜/.test(idx) && /narrationHuman: 70000/.test(calcSrc));
@@ -725,17 +728,23 @@ const rng = (sec) => {
     const [a, b] = [leadWeeks(TIERS[0], sec), leadWeeks(TIERS[2], sec)];
     return a === b ? `約${a}週間` : `約${a}〜${b}週間`;
 };
-for (const [label, sec] of [['30秒', 30], ['90秒', 90], ['3分', 180], ['5分', 300]]) {
-    const want = `${label}で${rng(sec)}`;
+/* 2026-12-06：「30秒で約4〜5週間、90秒で約4〜5週間」は同じ数字が並んで書き間違いに見えた（反証役）。
+   15〜90秒は式の上でも同じ幅なので「90秒までは」とまとめる */
+check('15秒〜90秒の納期が同じ幅（「90秒までは」でまとめてよい）', rng(15) === rng(30) && rng(30) === rng(90));
+for (const [label, sec] of [['90秒まで', 90], ['3分', 180], ['5分', 300]]) {
+    const want = `${label}${label.endsWith('まで') ? 'は' : 'で'}${rng(sec)}`;
     check(`本文の納期が計算結果と一致(${label})`, idx.includes(want), want);
 }
 /* 「最短」は梅・15秒で修正なしで済んだ場合（2026-11-25・本人の決定）。上限まで使う目安の最小より短い */
-check('タイトルの「最短2週間」が実態と合う',
-    /最短2週間/.test(idx) && FASTEST_WEEKS === 2
-    && FASTEST_WEEKS <= Math.min(...TIERS.flatMap(t => LENGTHS.map(s => leadWeeks(t, s)))));
+/* 2026-12-06：タイトル・ヒーローは「最短」ではなく、上限まで使う目安の最小（約4週間〜）を出す。
+   見出しの2週間と計算機の約4週間が食い違って見えた（反証役）。「最短」は本文で条件つきでだけ言う */
+const MIN_WEEKS = Math.min(...TIERS.flatMap(t => LENGTHS.map(s => leadWeeks(t, s))));
+check('タイトルの納期が計算機の最小と同じ', idx.includes(`<title>AI動画制作｜so-creative｜撮影なし・納品まで約${MIN_WEEKS}週間〜</title>`), `約${MIN_WEEKS}週間〜`);
+check('「最短」はタイトルに出していない', !/<title>[^<]*最短/.test(idx));
+check('「最短」が実態と合う', FASTEST_WEEKS === 2 && FASTEST_WEEKS <= MIN_WEEKS);
 check('「最短」の数字がどのページでも同じ',
     ['index.html', 'works.html', 'company-video.html', 'pricing.html'].every((f) => [...readFileSync(`${ROOT}/${f}`, 'utf8').matchAll(/最短(\d+)週間/g)].every((m) => +m[1] === FASTEST_WEEKS)));
-check('「最短」に修正なしの条件が書いてある', /最短2週間<\/strong>です（15秒・修正なしで済んだ場合）/.test(idx));
+check('「最短」に修正なしの条件が書いてある', /15秒で修正なしで済めば、最短2週間/.test(idx));
 /* ジャンルページの納期の一文は、梅〜松の幅と一致させる */
 for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['exhibition-video.html', 15], ['internal-video.html', 15],
                         ['recruit-video.html', 90], ['service-video.html', 15], ['sns-video.html', 15], ['company-video.html', 60]]) {
@@ -1134,8 +1143,22 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
         }
         check(`${f} の「3日」に自社制作だと分かる条件が付いている`, bad.length === 0, bad.slice(0, 2).join(' / '));
     }
-    /* 看板の速さは、工程表から出した数字（FASTEST_WEEKS＝2週間）とだけ言う */
-    check('ヒーローの速さがタイトルと同じ数字', /最短2週間/.test(idx.split('<ul class="hero-chips">')[1] || ''));
+    /* 看板の速さは、タイトルと同じ「約4週間〜」で言う（2026-12-06） */
+    check('ヒーローの速さがタイトルと同じ数字', /納品まで約4週間〜/.test((idx.split('<ul class="hero-chips">')[1] || '').split('</ul>')[0]));
+    check('「日単位で進みます」のような納期と矛盾する言い方が無い', !/日単位で進みます/.test(readFileSync(`${ROOT}/about.html`, 'utf8')));
+    /* 2026-12-06：松の「人の声なし」の返しが計算式の補足だけ −¥25,000 になっていた（正しくは −¥70,000） */
+    check('松の人の声なしの返しが、どこでも計算機と同じ額',
+        !/人の声を入れないなら −¥25,000/.test(readFileSync(`${ROOT}/pricing.html`, 'utf8'))
+        && /人の声を入れないなら −¥70,000/.test(readFileSync(`${ROOT}/pricing.html`, 'utf8')));
+    /* 2026-12-06：会社紹介のサンプルには6人映るので「2人」ではなく「2人以上」（本人の決定） */
+    check('会社紹介サンプルの登場人物は「2人以上」と書いている',
+        /登場人物2人以上/.test(readFileSync(`${ROOT}/works.html`, 'utf8'))
+        && /登場人物は2人以上/.test(readFileSync(`${ROOT}/company-video.html`, 'utf8')));
+    /* 2026-12-06：MV の仕様欄が「30秒・24fps」のままだった（実物は4分24秒・30fps） */
+    check('MVの仕様欄が実物（4分24秒・30fps）', /4分24秒 ／ 1920×1080・30fps/.test(readFileSync(`${ROOT}/works.html`, 'utf8')));
+    /* 2026-12-06：見出しは開いた直後から出す（映像だけの間に架空客の文句が先に読まれていた） */
+    check('ヒーローの見出しがスクロール前から見える',
+        /\.hero-badge, \.hero-inner h1, \.hero-lead, \.hero-chips, \.hero-actions \{\s*opacity: 1;/.test(readFileSync(`${ROOT}/assets/site.css`, 'utf8')));
     /* 「その週のうちに」「数日で公開」は、納品までの日数と矛盾する */
     check('納品が数日だと読める言い方をしていない',
         !/その週のうちに|数日で公開|数日で納品|3日で1本/.test(idx), idx.match(/その週のうちに|数日で公開|数日で納品|3日で1本/)?.[0] || '');
@@ -1886,6 +1909,8 @@ check('退職時の書面を引用していない',
 }
 
 /* ---- ヒーロー：開いた直後は映像だけ、スクロールで見出し（2026-09-29） ----
+   2026-12-06：見出しは開いた直後から出す形に変えた（反証役のレビューを本人が採用）。
+   映像だけの間に、リールに焼き込まれた架空客の文句とロゴが先に読まれていたため。
    「ヒーローは動画だけ見せて、スクロールしたら撮影しない、映像制作って出るようにして」。
    .hero を画面2枚ぶんにして中を留め、--hero-r（0→1）で映像を落として文字を出す */
 {
@@ -1894,7 +1919,7 @@ check('退職時の書面を引用していない',
         const pg = await open(browser, { page: 'index.html', ...opts });
         await pg.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
         await pg.waitForTimeout(400);
-        check(`${label}：開いた直後は見出しを出していない`, await op(pg, '.hero h1') === 0, String(await op(pg, '.hero h1')));
+        check(`${label}：開いた直後から見出しを出している`, await op(pg, '.hero h1') === 1, String(await op(pg, '.hero h1')));
         check(`${label}：開いた直後は映像を原色で見せている`, await op(pg, '.hero-media') === 1, String(await op(pg, '.hero-media')));
         check(`${label}：開いた直後に映像が流れている`,
             await pg.locator('#hero-video').evaluate((e) => !e.paused && e.currentSrc !== ''),
