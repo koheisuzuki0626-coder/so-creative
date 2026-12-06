@@ -62,6 +62,14 @@ for (const f of readdirSync(ROOT).filter((n) => n.endsWith('.html')).concat(['as
     const src = readFileSync(`${ROOT}/${f}`, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
     check(`${f} に古い人数の上限が残っていない`, !oldCast.test(src), (src.match(oldCast) || [''])[0]);
 }
+/* 2026-12-06 本人の決定：編集データは渡さない（有料でも）。参照画像・生成素材は3年保管。契約書 第6条の5③ と同じ */
+check('料金ページに編集データを渡さないことと3年保管がある',
+    /編集データ（編集ソフトの作業ファイル）と、使わなかった生成素材はお渡ししていません/.test(readFileSync(`${ROOT}/pricing.html`, 'utf8'))
+    && /納品後3年間保管/.test(readFileSync(`${ROOT}/pricing.html`, 'utf8')));
+check('契約書ひな形も編集データを渡さない・3年保管で揃っている',
+    /引き渡さない/.test(readFileSync(`${ROOT}/成果物/書類ひな形/業務委託契約書.md`, 'utf8'))
+    && !/引渡しを希望する場合は、別途協議/.test(readFileSync(`${ROOT}/成果物/書類ひな形/業務委託契約書.md`, 'utf8'))
+    && /プロンプトの記録を納品後3年間保管/.test(readFileSync(`${ROOT}/成果物/書類ひな形/業務委託契約書.md`, 'utf8')));
 check('料金ページで背景の人も数えると書いている',
     /映る人はすべて数えます/.test(readFileSync(`${ROOT}/pricing.html`, 'utf8')));
 /* 縦型は段の特典ではなく別の1本。機械で切らないことを明記しているか */
