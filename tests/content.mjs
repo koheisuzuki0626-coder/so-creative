@@ -1207,6 +1207,16 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
         check('契約書が音源素材サービスを認めている（権利のページと揃う）', /音源素材サービスから利用許諾/.test(ct));
         check('トップの「制限なく」に音源サイトの例外がある', /音源サイトの曲を使った場合だけ/.test(readFileSync(`${ROOT}/index.html`, 'utf8')));
     }
+    /* 2026-12-06：works の説明文が「11本」のまま、トップは「13本」だった。本数は VideoObject の数と揃える */
+    {
+        const wk = readFileSync(`${ROOT}/works.html`, 'utf8');
+        const ix = readFileSync(`${ROOT}/index.html`, 'utf8');
+        const nVid = (wk.match(/"@type":\s*"VideoObject"/g) || []).length;
+        const wNums = [...wk.matchAll(/サンプル(\d+)本/g)].map(m => +m[1]);
+        const iNums = [...ix.matchAll(/サンプルを(\d+)本/g)].map(m => +m[1]);
+        check(`works の本数表記が動画の数（${nVid}本）と揃う`, wNums.length >= 3 && wNums.every(n => n === nVid));
+        check(`トップの本数表記が works の動画の数（${nVid}本）と揃う`, iNums.length >= 1 && iNums.every(n => n === nVid));
+    }
     /* 2026-12-06：MV の仕様欄が「30秒・24fps」のままだった（実物は4分24秒・30fps） */
     check('MVの仕様欄が実物（4分24秒・30fps）', /4分24秒 ／ 1920×1080・30fps/.test(readFileSync(`${ROOT}/works.html`, 'utf8')));
     /* 2026-12-06：見出しは開いた直後から出す（映像だけの間に架空客の文句が先に読まれていた） */
