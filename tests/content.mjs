@@ -1154,6 +1154,15 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
     check('会社紹介サンプルの登場人物は「2人以上」と書いている',
         /登場人物2人以上/.test(readFileSync(`${ROOT}/works.html`, 'utf8'))
         && /登場人物は2人以上/.test(readFileSync(`${ROOT}/company-video.html`, 'utf8')));
+    /* 2026-12-06：BGMは音源サイトも使う（本人の決定）。契約書 第6条の3 ③ と食い違わないこと */
+    {
+        const cr = readFileSync(`${ROOT}/copyright.html`, 'utf8');
+        const ct = readFileSync(`${ROOT}/成果物/書類ひな形/_書式/業務委託契約書.html`, 'utf8');
+        check('権利のページが「音源サイトは使わない」と言っていない', !/音源サイトの素材などは使わない|よそから借りた音源は載せません/.test(cr));
+        check('権利のページが音源サイトの許諾の範囲を書いている', /音源サイト[^<]{0,40}許諾/.test(cr) && /第6条の3/.test(cr));
+        check('契約書が音源素材サービスを認めている（権利のページと揃う）', /音源素材サービスから利用許諾/.test(ct));
+        check('トップの「制限なく」に音源サイトの例外がある', /音源サイトの曲を使った場合だけ/.test(readFileSync(`${ROOT}/index.html`, 'utf8')));
+    }
     /* 2026-12-06：MV の仕様欄が「30秒・24fps」のままだった（実物は4分24秒・30fps） */
     check('MVの仕様欄が実物（4分24秒・30fps）', /4分24秒 ／ 1920×1080・30fps/.test(readFileSync(`${ROOT}/works.html`, 'utf8')));
     /* 2026-12-06：見出しは開いた直後から出す（映像だけの間に架空客の文句が先に読まれていた） */
