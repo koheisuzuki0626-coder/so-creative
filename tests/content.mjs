@@ -258,26 +258,30 @@ check('金額の表示は税込で揃っている',
    打ち合わせの長さを先に決め打ちすると、案件によって守れなくなる */
 {
     const flow = await page.locator('#process .flow').innerText();
-    check('打ち合わせの所要時間を約束していない', !/\d+\s*分/.test(flow),
+    /* 12-06 に本人の決定で、最初のヒアリングだけオンライン30分ほどに戻した。
+       用途別の9ページと同じ「30分ほど」だけは許し、それ以外の分数は約束しない */
+    check('打ち合わせの所要時間を約束していない', !/\d+\s*分/.test(flow.replace('30分ほど', '')),
         (flow.match(/.{0,16}\d+\s*分.{0,16}/) || [''])[0]);
-    /* 打ち合わせをやめ、ヒアリングもメールにした（9/19）。売りとして書く */
-    check('ヒアリングがメールのみだと書いてある',
-        /メールのみ・打ち合わせは不要です/.test(flow));
+    /* 9/19 に打ち合わせをやめてメールのみにしたが、12-06 に本人の決定で
+       「ヒアリングだけオンライン30分ほど、ほかはメール」に戻した（用途別ページと揃える） */
+    check('ヒアリングはオンラインだと書いてある',
+        /オンラインで30分ほど/.test(flow));
     check('シートに記入する形だと書いてある', /シートにご記入/.test(flow));
     /* 4回だけ、という約束は別の場所にもあるので、そこは崩れていないこと */
     const proc = await page.locator('#process').innerText();
     check('お客様の対応は4回だけ、が残っている', /4回だけです/.test(proc));
-    check('4回ともメールだと書いてある', /いずれもメールで完結します/.test(proc));
+    check('02 からはメールだと書いてある', /02 からはメールで完結します/.test(proc));
     /* 打ち合わせが要るかどうかは FAQ でも聞かれる。ここが「必要ありません」で
        始まっていないと、流れの説明と食い違う */
     const meetFaq = faqUi.find((u) => /打ち合わせや立ち会い/.test(u.q));
-    check('打ち合わせの FAQ が「必要ありません」で始まる',
-        !!meetFaq && /^必要ありません/.test(meetFaq.a), meetFaq && meetFaq.a.slice(0, 30));
-    check('FAQ もメールで完結すると書いてある', /すべてメールで完結します/.test(meetFaq.a));
+    check('打ち合わせの FAQ が「立ち会いは必要ありません」で始まる',
+        !!meetFaq && /^立ち会いは必要ありません/.test(meetFaq.a), meetFaq && meetFaq.a.slice(0, 30));
+    check('FAQ も打ち合わせはオンライン1回と書いてある',
+        /最初のヒアリングの1回だけ/.test(meetFaq.a) && /オンライン/.test(meetFaq.a));
     /* 会社概要の対応地域も、打ち合わせ前提の書き方が残っていないこと */
     const ab = await open(browser, { page: 'about.html' });
-    check('会社概要もメールで完結と書いてある',
-        /お問い合わせから納品までメールで完結します/.test(await ab.locator('body').innerText()));
+    check('会社概要も流れと同じ書き方',
+        /打ち合わせはオンラインで、それ以外はメールで完結します/.test(await ab.locator('body').innerText()));
     await ab.close();
 }
 
