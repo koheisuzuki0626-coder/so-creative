@@ -2285,6 +2285,24 @@ def _trend_runs_today():
     return _trend_stat("runs")
 
 
+def _trend_round_today():
+    """この巡で見るジャンルの番号＝成功した巡＋見送った巡（2026-12-06）。
+
+    事故（2026-12-05〜06）：番号を成功した巡（runs）だけで決めていたので、
+    新しい事例が尽きた組（展示会／マニュアル）で失敗すると番号が進まず、
+    同じ組を一日中やり直し続けた（12-06 は 09:43〜13:43 に4回）。
+    残りのジャンル（アニメ・MV・コーポレート…）はその日一度も回らなかった。
+    母数が尽きて見られなかった組は skips に数えて、次の巡は次の組へ進める。
+    上限（runs）には数えない——見ていないので。"""
+    return _trend_stat("runs") + _trend_stat("skips")
+
+
+def _trend_supply_fail(why):
+    """見られなかった理由が【母数の枯れ】か。枠切れ・視聴の失敗は違う
+    （待てば同じ組で見られるので、組を飛ばさない）。"""
+    return bool(why) and why != "quota" and "視聴に失敗" not in why
+
+
 def _mark_trend_try():
     """回し始めたことを記録する（YouTube の枠を使うため、失敗も数える）。
     間隔の起点にはしない。枠切れで失敗した回まで4時間空けると、
@@ -2466,7 +2484,7 @@ async def _gemini_recovery_loop():
             # 日替わりの切り出しは復活側でも同じものを使う。ここだけ全部にすると、
             # 枠が戻るたびに設定した全ジャンルが走って枠を食い直す
             _genres_now = _todays_genres(gen_settings.get("trend_query"),
-                                         round_no=_trend_runs_today()) or [None]
+                                         round_no=_trend_round_today()) or [None]
             if _redo:
                 # 流れたお題を先に、同じ本数だけ（枠を食い直さないため）
                 _genres_now = _redo[:max(1, len(_genres_now))]
@@ -8490,13 +8508,17 @@ async def _run_trend_all(cid, genres):
     タイトルと説明文だけの分析になり、実際に動画を見られない）。"""
     _mark_trend_try()        # YouTube の枠を使うので、試した時点で1つ数える
     _seen_any = False
+    _whys = []               # 見られなかったジャンルごとの理由（組を飛ばすかの判断）
     for i, g in enumerate(genres or [None]):
         if i:
             await _wait_for_gemini(cid)
         try:
+            _trend_fail_why.pop(cid, None)
             if await _run_trend_study(cid, g or None, skip_analyzed=True,
                                       require_video=True):
                 _seen_any = True
+            else:
+                _whys.append(_trend_fail_why.get(cid))
         except asyncio.CancelledError:
             raise
         except Exception as e:  # noqa: BLE001
@@ -8510,6 +8532,19 @@ async def _run_trend_all(cid, genres):
     if _seen_any:
         _mark_trend_run()      # 絵を見られた巡だけを1日の上限に数える
         _trend_fail_why.pop(cid, None)
+    elif _whys and all(_trend_supply_fail(w) for w in _whys):
+        # 全ジャンルが母数の枯れ。待っても増えないので、間隔を伸ばさず
+        # 次の巡は次の組へ進む（_trend_round_today）。結末は必ず告げる。
+        _trend_bump("skips")
+        _trend_fail_why.pop(cid, None)
+        _names = "／".join(f"「{g}」" for g in (genres or []) if g) or "この組"
+        try:
+            await send_as(orch, cid, (
+                f"📭 {_names}は、まだ見ていない動画にお題に合うものがありませんでした"
+                "（新しい事例が尽きています）。関係ない動画で代わりに書くことはしません。"
+                "次の巡は別のジャンルへ進みます。"))
+        except Exception:  # noqa: BLE001
+            pass
     else:
         _mark_trend_fail()     # 見られなかった。次までの間隔を伸ばす
         # 事故（2026-09-20〜21）：「見てきます…」と告げたのに、視聴できない回は
@@ -8667,7 +8702,7 @@ async def _daily_trend_loop():
             # 【毎日その全部】を順に見る（2026-09-18 の要望）。
             # 同時に走らせると Gemini の枠をすぐ使い切るので、1つずつ順番に。
             _genres = _todays_genres(gen_settings.get("trend_query"),
-                                     round_no=_trend_runs_today())
+                                     round_no=_trend_round_today())
             _all_genres = _genres_of(gen_settings.get("trend_query"))
             await send_as(
                 orch, cid,
@@ -8749,7 +8784,7 @@ async def _trend_drive_loop():
             if any("YouTubeリサーチ" in n for n, _ in _busy_tasks(cid)):
                 continue                  # 走っている最中に二重に立てない
             _spawn(_run_trend_all(cid, _todays_genres(
-                gen_settings.get("trend_query"), round_no=_trend_runs_today())),
+                gen_settings.get("trend_query"), round_no=_trend_round_today())),
                    cid, "YouTubeリサーチ")
         except Exception as e:  # noqa: BLE001
             print(f"[trend] 連続実行に失敗: {str(e)[:200]}")

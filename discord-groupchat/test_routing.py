@@ -2533,6 +2533,25 @@ def run():
             bot._mark_trend_try()
         check("試行の上限でも止まる（YouTubeの枠を守る）",
               bot._trend_can_run(), False)
+        # 2026-12-06：事例が尽きた組で番号が止まり、同じ組を一日中やり直した。
+        # 母数の枯れは skips に数えて次の組へ進む。枠切れ・視聴の失敗は進めない。
+        bot.gen_settings.pop("trend_stat", None)
+        bot._mark_trend_run()
+        bot._trend_bump("skips")
+        check("見送った組の分だけ巡の番号が進む", bot._trend_round_today(), 2)
+        check("見送りは上限（runs）に数えない", bot._trend_runs_today(), 1)
+        check("お題に合う動画が無い＝母数の枯れ",
+              bot._trend_supply_fail("「展示会 動画 制作事例」に合う新しい動画が無かった"), True)
+        check("枠切れは組を飛ばさない", bot._trend_supply_fail("quota"), False)
+        check("視聴の失敗は組を飛ばさない",
+              bot._trend_supply_fail("動画の視聴に失敗した（枠切れではない）"), False)
+        check("理由が無い時は組を飛ばさない", bot._trend_supply_fail(None), False)
+        _d6 = _dtmod.datetime(2026, 12, 6)
+        check("次の巡は別のジャンルになる",
+              bot._todays_genres(bot.gen_settings.get("trend_query"), day=_d6, round_no=2)
+              != bot._todays_genres(bot.gen_settings.get("trend_query"), day=_d6, round_no=3)
+              or len(bot._genres_of(bot.gen_settings.get("trend_query"))) <= bot.TREND_GENRES_PER_DAY,
+              True)
         # 事故（2026-09-19 未明）：Gemini の枠が13時間戻らなかった夜に、
         # 30分のクールダウンが明けるたび再挑戦し、1時間おきに4回失敗した。
         # 時刻に依存する判定なので、時計を固定して測る（実時間だと稀に揺れる）
@@ -2628,7 +2647,7 @@ def run():
     # 1日に何度も引くと、分析済みでない候補が尽きて裾に手が伸びるため）。
     check("枠が戻るたびに、その巡のぶんのジャンルを回す",
           "_genres_now = _todays_genres(" in _srcK
-          and "round_no=_trend_runs_today()" in _srcK
+          and "round_no=_trend_round_today()" in _srcK
           and "_run_trend_all(cid, _genres_now)" in _srcK, True)
     check("リサーチが止めてある時・上限超過では回さない",
           "if _trend_conf()[0] and _trend_can_run() and not _already:" in _srcK,
@@ -6794,7 +6813,9 @@ def run():
                    # 2026-10-04：サイト（copyright.html）がお客様に約束している2つ。
                    # 契約書に無いまま約束していたのを第6条の4で揃えた。
                    # ここが落ちたら、サイトと契約書のどちらかだけが動いている。
-                   "生成AIのサービスに入力せず",
+                   # 2026-12-06：条文を「入力することがある・指定された素材は
+                   # 入力せず」に改めた（サイトも同じ書き方）。約束の芯を検査する。
+                   "入力しないよう指定した素材は入力せず",
                    # 2026-10-07：「作成しない」は結果の約束で、守れないので
                    # 「似せることを指示して生成しない」に直した。生成モデルは
                    # 実在の人物の画像で学習しているので、指示しなくても偶然似る。
