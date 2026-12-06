@@ -264,6 +264,19 @@ check('金額の表示は税込で揃っている',
        「ヒアリングだけオンライン、ほかはメール」に戻した。時間は固定しない（本人 12-06） */
     check('ヒアリングはオンラインだと書いてある',
         /オンラインで伺います/.test(flow));
+    /* 料金ページの構造化データ（Offer）が、表と同じ式の額であること。
+       基本料金を¥180,000→¥120,000に下げた時に、ここだけ古い額のまま残っていた（12-06 に発見） */
+    {
+        const html = readFileSync(`${ROOT}/pricing.html`, 'utf8');
+        const offers = [...html.matchAll(/"name": "(\d+)(秒|分)・(梅|竹|松)[^"]*（1本）", "price": "(\d+)"/g)];
+        const wrong = offers.filter((m) => {
+            const sec = Number(m[1]) * (m[2] === '分' ? 60 : 1);
+            const t = TIERS.find((x) => x.label === m[3]);
+            return Number(m[4]) !== listPrice(t, sec);
+        }).map((m) => m[0].slice(9, 22));
+        check('料金ページの構造化データの額が式と一致', offers.length >= 12 && wrong.length === 0,
+            `${offers.length}件・ずれ:${wrong.join(',')}`);
+    }
     /* 用途別のページも同じ書き方で、打ち合わせの時間を約束していないこと（12-06） */
     {
         const bad = readdirSync(ROOT).filter((f) => /-video\.html$/.test(f))
