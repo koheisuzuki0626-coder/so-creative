@@ -15324,11 +15324,20 @@ _update_waiting_since = {"t": 0.0}
 # 本人の「再起動しても毎回『最新』と出るけど最新じゃないよね？」で発覚。
 # ※ボットが自分で書き込むもの（debug/ ・ fixtures/ ・ history/ ・ 成果物/）は
 #   ここに入れないこと。入れると自分のpushで無限に再起動する。
+# tools/ とテストは外す（2026-12-06・本人の指摘「ボット関係なくない？」）。
+# ボットは tools/ の道具を import せず、使う時は毎回別プロセスで起動するので
+# 再起動しなくても次の実行から新しい版が使われる。テストはボットが走らせない。
+# "*.py" は git では下のフォルダにも当たるので、明示的に除く。
 CODE_PATHS = [
     "*.py",
     "requirements.txt",
     ".claude/*",
     "*.sh",
+    ":(exclude)tools/*",
+    ":(exclude)test_*.py",
+    ":(exclude)simulate.py",
+    ":(exclude)hf_test.py",
+    ":(exclude)_testenv.py",
 ]
 
 

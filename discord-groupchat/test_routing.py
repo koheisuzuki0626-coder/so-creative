@@ -5807,6 +5807,9 @@ def run():
     for _p in bot.CODE_PATHS:
         check(f"自分で書き込む場所を含めない: {_p!r}",
               any(_w in _p for _w in _selfwrite), False)
+    # tools/ とテストの変更では再起動しない（ボットは毎回別プロセスで起動するだけ）
+    check("tools/ を再起動の判定から外す", ":(exclude)tools/*" in bot.CODE_PATHS, True)
+    check("テストを再起動の判定から外す", ":(exclude)test_*.py" in bot.CODE_PATHS, True)
     # 判定の基準は【プロセスが読み込んだコミット】であること（ツリーではない）
     _sy = bot_src()
     _sy = _sy[_sy.index("async def _sync_to_origin"):]
