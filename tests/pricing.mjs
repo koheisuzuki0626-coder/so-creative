@@ -56,7 +56,7 @@ check('尺の行に名前がついている（読み上げ用）',
     && (await page.locator('#calc-len .calc-len-row[data-row="0"] > span').first().innerText()) === '1本目');
 
 /* ---- 段の説明は客先向けの言葉か ---- */
-for (const [t, must, use, rev] of [['ume', '登場人物なし', 'SNS', 2], ['take', '2人まで', '採用', 3], ['matsu', '人物ナレーション込み（1名', '展示会', 3]]) {
+for (const [t, must, use, rev] of [['ume', '映る人は1人まで', 'SNS', 2], ['take', '2人以上・上限なし', '採用', 3], ['matsu', '人物ナレーション込み（1名', '展示会', 3]]) {
     await page.locator(`#calc-tier .calc-opt[data-tier="${t}"]`).click();
     const h = await page.locator('#calc-tier-hint').innerText();
     check(`${t} の中身が納品物の言葉で出る`, h.includes(must) && /納品/.test(h), h.slice(0, 34));
@@ -387,7 +387,7 @@ check('ナレーションの工数は1本 1.0h（AI・人で同じ）', HOURS_NA
         note.split('\n').find((l) => l.includes('人物ナレーション')) || '');
     check('「使わないなら ¥50,000」という1本だけの数字が残っていない',
         !/使わないなら ¥50,000/.test(note));
-    /* 松は「登場人物3人まで」も売りなので、「人物を使わない」と書くと
+    /* 松にも人物が映るので、「人物を使わない」と書くと
        画面に人を出さない意味に読める。ナレーションの話は「人の声」と書く */
     check('ナレーションの話を「人物を使わない」と書いていない',
         !/人物を(1本も)?使わない/.test(note)
