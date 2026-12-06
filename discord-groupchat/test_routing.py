@@ -4173,6 +4173,8 @@ def run():
     check("既出の『次に試すこと』を渡す", "次に試すこと（新しい順" in _dg, True)
     check("既出の『作れないもの』を渡す", "AIで作れないもの（同じ結論" in _dg, True)
     check("自分の値段を渡す", "MY_PRICING_NOTE" in _dg, True)
+    check("納品後の差し替えは1カット3万円と値段に入っている",
+          "1カット3万円" in bot.MY_PRICING_NOTE, True)
     check("『不明』を埋めさせない", "埋めない" in _dg, True)
     check("視聴時に数えたか推定かを言わせる",
           "推定かを必ず書く" in bot.VIDEO_STUDY_PROMPT, True)
