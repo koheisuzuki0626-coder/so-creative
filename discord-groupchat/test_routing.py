@@ -4175,6 +4175,9 @@ def run():
     check("自分の値段を渡す", "MY_PRICING_NOTE" in _dg, True)
     check("納品後の差し替えは1カット3万円と値段に入っている",
           "1カット3万円" in bot.MY_PRICING_NOTE, True)
+    check("段の人数は梅0〜1人・竹松2人以上（上限なし）と値段に入っている",
+          "梅0〜1人" in bot.MY_PRICING_NOTE and "上限なし" in bot.MY_PRICING_NOTE
+          and "3人まで" not in bot.MY_PRICING_NOTE, True)
     check("『不明』を埋めさせない", "埋めない" in _dg, True)
     check("視聴時に数えたか推定かを言わせる",
           "推定かを必ず書く" in bot.VIDEO_STUDY_PROMPT, True)
