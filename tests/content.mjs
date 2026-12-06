@@ -206,7 +206,7 @@ check('金額の表示は税込で揃っている',
         const spSize = await numSize(sp);
         const whyText = await sp.locator('#why').innerText();
         check('スマホでも言いたいことは本文に残っている',
-            ['誰の顔も', '撮影日を', '登場人物はすべて AI が生成']
+            ['誰の顔も', '撮影日を', 'AI が生成する登場人物は、すべて架空']
                 .every((w) => whyText.includes(w)), whyText.slice(0, 60));
         await sp.close();
         const wide = await open(browser, { width: 1440 });
