@@ -1219,9 +1219,14 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
     }
     /* 2026-12-06：MV の仕様欄が「30秒・24fps」のままだった（実物は4分24秒・30fps） */
     check('MVの仕様欄が実物（4分24秒・30fps）', /4分24秒 ／ 1920×1080・30fps/.test(readFileSync(`${ROOT}/works.html`, 'utf8')));
-    /* 2026-12-06：見出しは開いた直後から出す（映像だけの間に架空客の文句が先に読まれていた） */
-    check('ヒーローの見出しがスクロール前から見える',
-        /\.hero-badge, \.hero-inner h1, \.hero-lead, \.hero-chips, \.hero-actions \{\s*opacity: 1;/.test(readFileSync(`${ROOT}/assets/site.css`, 'utf8')));
+    /* 2026-12-07：開いた直後は映像だけ、スクロールで見出しが出る（本人の指示）。
+       見出しの出方が --hero-r に連動していること。12-06 の「最初から出す」に戻っていないこと */
+    {
+        const css = readFileSync(`${ROOT}/assets/site.css`, 'utf8');
+        check('ヒーローは開いた直後は映像だけ（見出しはスクロールで出る）',
+            /\.hero-badge, \.hero-inner h1 \{\s*opacity: clamp\(0, calc\(var\(--hero-r/.test(css)
+            && !/\.hero-badge, \.hero-inner h1, \.hero-lead, \.hero-chips, \.hero-actions \{\s*opacity: 1;/.test(css));
+    }
     /* 「その週のうちに」「数日で公開」は、納品までの日数と矛盾する */
     check('納品が数日だと読める言い方をしていない',
         !/その週のうちに|数日で公開|数日で納品|3日で1本/.test(idx), idx.match(/その週のうちに|数日で公開|数日で納品|3日で1本/)?.[0] || '');
@@ -1974,6 +1979,8 @@ check('退職時の書面を引用していない',
 /* ---- ヒーロー：開いた直後は映像だけ、スクロールで見出し（2026-09-29） ----
    2026-12-06：見出しは開いた直後から出す形に変えた（反証役のレビューを本人が採用）。
    映像だけの間に、リールに焼き込まれた架空客の文句とロゴが先に読まれていたため。
+   2026-12-07：映像だけ→スクロールで見出し、に戻した（本人の指示「ヒーロー動画だけ、最初表示してたい」）。
+   文字入りのカットは 12-06 にリールから抜いてあるので、12-06 の理由はもう当たらない。
    「ヒーローは動画だけ見せて、スクロールしたら撮影しない、映像制作って出るようにして」。
    .hero を画面2枚ぶんにして中を留め、--hero-r（0→1）で映像を落として文字を出す */
 {
@@ -1982,7 +1989,7 @@ check('退職時の書面を引用していない',
         const pg = await open(browser, { page: 'index.html', ...opts });
         await pg.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
         await pg.waitForTimeout(400);
-        check(`${label}：開いた直後から見出しを出している`, await op(pg, '.hero h1') === 1, String(await op(pg, '.hero h1')));
+        check(`${label}：開いた直後は見出しを出していない（映像だけ）`, await op(pg, '.hero h1') === 0, String(await op(pg, '.hero h1')));
         check(`${label}：開いた直後は映像を原色で見せている`, await op(pg, '.hero-media') === 1, String(await op(pg, '.hero-media')));
         check(`${label}：開いた直後に映像が流れている`,
             await pg.locator('#hero-video').evaluate((e) => !e.paused && e.currentSrc !== ''),

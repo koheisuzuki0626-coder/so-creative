@@ -93,7 +93,11 @@ strong, b { font-weight: 500; }
    auto-phrase は文節で折り返し、pretty は最終行の孤立を避ける。
    未対応ブラウザでは従来どおりの折り返しに戻るだけ */
 body { word-break: auto-phrase; line-break: strict; }
-p, li, td, th, figcaption, .plan-for, .genre p, .stage-list li { text-wrap: pretty; }
+/* 表のセルは pretty ではなく balance。Safari はセルに pretty を当てると
+   「全体／で揃／えま／す」のように2字ずつ折れる。外すと今度は
+   「抑えが／ち」と1字残る。balance は行数を変えずに長さをそろえる（2026-12-06・両エンジンで確認） */
+p, li, figcaption, .plan-for, .genre p, .stage-list li { text-wrap: pretty; }
+td, th { text-wrap: balance; }
 h1, h2, h3, .display, .headline, .subhead { text-wrap: balance; }
 .wrap { max-width: var(--max); margin: 0 auto; padding: 0 28px; }
 .wrap-wide { max-width: 1440px; margin: 0 auto; padding: 0 28px; }
@@ -499,6 +503,8 @@ h1, h2, h3, .display, .headline, .subhead { text-wrap: balance; }
 @media (prefers-reduced-motion: no-preference) and (min-height: 501px) {
     .js .hero { --hero-r: 0; height: 200svh; }
     .js .hero .hero-pin { position: sticky; top: 0; height: 100svh; min-height: 0; }
+    /* 見えていないボタンをマウスで押せないようにする（キーボードでは入れる。下の :focus-within） */
+    .js .hero:not(.hero-open) .hero-actions { pointer-events: none; }
 }
 /* 文字の背後にだけ地の色を敷く。映像だけの間は敷かない */
 .hero-pin::before {
@@ -509,8 +515,7 @@ h1, h2, h3, .display, .headline, .subhead { text-wrap: balance; }
     pointer-events: none;
     background: radial-gradient(ellipse 48% 46% at 50% 48%,
                 rgba(29,32,31,0.94) 0%, rgba(29,32,31,0.82) 46%, rgba(29,32,31,0) 74%);
-    /* 2026-12-06：見出しを最初から出すので、映像だけの間も地を半分敷いて文字を読ませる */
-    opacity: calc(0.55 + var(--hero-r, 1) * 0.45);
+    opacity: var(--hero-r, 1);
 }
 /* 背景は実際に納品した映像そのもの。開いた直後は全面・原色で見せ、
    文字が出るにつれて 0.16 の質感まで落とす（文字が出きったあとは 9/25 までと同じ見え方） */
@@ -588,13 +593,18 @@ h1, h2, h3, .display, .headline, .subhead { text-wrap: balance; }
     padding: 0 24px;
     max-width: 940px;
 }
-/* 2026-12-06：見出し・説明・ボタンは開いた直後から出す（反証役のレビュー）。
-   映像だけを先に見せていた間は、リールに焼き込まれた架空客の宣伝文句とロゴが
-   so-creative の言葉より先に読まれ、「別の会社のサイト」に見えていた。
-   スクロールで映像が落ちる動きはそのまま残す */
-.hero-badge, .hero-inner h1, .hero-lead, .hero-chips, .hero-actions {
-    opacity: 1;
-    transform: none;
+/* 2026-12-07：開いた直後は映像だけを見せ、スクロールで見出しが出る形に戻した（本人の指示）。
+   12-06 に見出しを最初から出していたのは、リールに焼き込まれた架空客の宣伝文句とロゴが
+   so-creative の言葉より先に読まれていたため。その原因（文字入りのカット）は
+   同じ日にリールから抜いてあるので、映像だけの間に他社名が読まれることはもう無い。
+   JS が無い・動きを減らす設定のときは --hero-r が 1 なので、最初から全部出る */
+.hero-badge, .hero-inner h1 {
+    opacity: clamp(0, calc(var(--hero-r, 1) * 1.8), 1);
+    transform: translateY(calc((1 - clamp(0, calc(var(--hero-r, 1) * 1.8), 1)) * 28px));
+}
+.hero-lead, .hero-chips, .hero-actions {
+    opacity: clamp(0, calc((var(--hero-r, 1) - 0.45) * 2), 1);
+    transform: translateY(calc((1 - clamp(0, calc((var(--hero-r, 1) - 0.45) * 2), 1)) * 20px));
 }
 .hero-inner h1 { text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45), 0 0 28px rgba(0, 0, 0, 0.5); }
 /* キーボードで CTA に入ったら、スクロール位置に関係なく全部見せる */
