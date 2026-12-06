@@ -277,6 +277,13 @@ check('金額の表示は税込で揃っている',
         check('料金ページの構造化データの額が式と一致', offers.length >= 12 && wrong.length === 0,
             `${offers.length}件・ずれ:${wrong.join(',')}`);
     }
+    /* 納品後の差し替え料金（12-06 本人の決定）。契約書 第6条の5第4項と同じ額 */
+    {
+        const html = readFileSync(`${ROOT}/pricing.html`, 'utf8');
+        const contract = readFileSync(`${ROOT}/成果物/書類ひな形/_書式/業務委託契約書.html`, 'utf8');
+        check('料金ページに納品後の差し替えが1カット¥30,000とある', /差し替える場合は、1カット ¥30,000/.test(html));
+        check('契約書にも同じ額がある', /1カットにつき ¥30,000/.test(contract));
+    }
     /* 用途別のページも同じ書き方で、打ち合わせの時間を約束していないこと（12-06） */
     {
         const bad = readdirSync(ROOT).filter((f) => /-video\.html$/.test(f))
