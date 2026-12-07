@@ -7072,6 +7072,17 @@ def run():
     _mt = bot._sober_morning_text(_dtS(2026, 12, 8, 7, 0, tzinfo=bot.JST))
     check("朝の声かけにカードのリンクが入る", bot.SOBER_CARD_URL in _mt, True)
     check("朝の声かけの係が起動時に立つ（守り手）", "_sober_loop()" in bot_src(), True)
+    _now8 = _dtS(2026, 12, 8, 7, 0, tzinfo=bot.JST)
+    bot._write_json(bot.SOBER_SNAPSHOT_FILE, {"date": "2026-12-08", "price": 500, "days": {
+        "2026-11-30": "ok", "2026-12-01": "slip", "2026-12-02": "ok", "2026-12-07": "ok"}})
+    _mt2 = bot._sober_morning_text(_now8)
+    check("今朝の書き出しがあれば日数と金額を入れる",
+          ("連続**2日**" in _mt2, "通算3日" in _mt2, "¥1,500" in _mt2, "今月 ¥1,000" in _mt2),
+          (True, True, True, True))
+    bot._write_json(bot.SOBER_SNAPSHOT_FILE, {"date": "2026-12-07", "price": 500,
+                                              "days": {"2026-12-06": "ok"}})
+    check("前の日の書き出しは使わない（古い数字を今日の数字にしない）",
+          "連続" in bot._sober_morning_text(_now8), False)
     bot._sober_save({"on": True, "cid": 0, "days": {}, "last_morning": ""})
 
     print("■ テストが本物の記録を汚していないこと")

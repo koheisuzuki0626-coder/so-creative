@@ -8803,10 +8803,43 @@ def _sober_kind(text):
     return None
 
 
+SOBER_SNAPSHOT_FILE = HISTORY_DIR / "sober_snapshot.json"
+
+
+def _sober_snapshot(now=None):
+    """毎朝6:50に定期タスクが書き出したカードの記録。【今日の分】でなければ None。
+    古い数字を今日の数字として出さないため（Mac がスリープしていた朝など）。"""
+    now = now or datetime.now(JST)
+    d = _read_json(SOBER_SNAPSHOT_FILE)
+    if not d or d.get("date") != now.date().isoformat():
+        return None
+    return d
+
+
+def _sober_figures(days, price, now=None):
+    """カードと同じ数え方：連続は「飲んだ日」だけで切れる。"""
+    now = now or datetime.now(JST)
+    ks = sorted(days)
+    since = max([k for k in ks if days[k] == "slip"], default="")
+    streak = sum(1 for k in ks if days[k] == "ok" and k > since)
+    total = sum(1 for k in ks if days[k] == "ok")
+    ym = now.strftime("%Y-%m")
+    month = sum(1 for k in ks if days[k] == "ok" and k.startswith(ym))
+    return {"streak": streak, "total": total,
+            "saved": total * price, "month_saved": month * price}
+
+
 def _sober_morning_text(now=None):
     now = now or datetime.now(JST)
     cheer = _SOBER_CHEERS[now.date().toordinal() % len(_SOBER_CHEERS)]
-    return (f"🌅 おはようございます。禁酒の声かけです。\n{cheer}\n"
+    snap = _sober_snapshot(now)
+    head = "🌅 おはようございます。禁酒の声かけです。"
+    if snap:
+        f = _sober_figures(snap.get("days") or {}, int(snap.get("price") or 0), now)
+        head = f"🌅 おはようございます。連続**{f['streak']}日**・通算{f['total']}日。"
+        if snap.get("price"):
+            head += f"\n浮いたお金 **¥{f['saved']:,}**（今月 ¥{f['month_saved']:,}）"
+    return (f"{head}\n{cheer}\n"
             f"夜まで飲まずに過ごせたら、禁酒カードにはんこを押してください。\n{SOBER_CARD_URL}")
 
 

@@ -228,6 +228,7 @@ Mac で動いているボットは読まない。「ここで決めたのに Dis
 | 見る層が1つに固まらない | `TREND_LAYERS` / `_todays_layer` |
 | 本人にしか直せない故障を共有ログに残す（メールは送らない） | `_alert_once_sync`（claude のログイン切れ・12時間に1回） |
 | 禁酒の記録はアーティファクト「禁酒カード」だけ（Discordでは記録せず案内する・日数を2か所に分けない） | `_sober_reply` / `SOBER_CARD_URL`（反応は発言まるごとの時だけ `_sober_kind`・毎朝7時は `_sober_loop`） |
+| 朝の数字は今朝の書き出しだけ使う（古い数字を今日の数字にしない） | `_sober_snapshot`（6:30の定期タスク kinshu-card-snapshot が `tools/sober_snapshot.py` で書き出す） |
 | 制作の前に貯めた知見を【全部】読む（Claude Code 側） | `tools/insights_brief.py`（系統の回は全部・残りは `--chunks` で束にして読み手に） |
 
 ## ボットへの指示（プロンプト）を足すときの鉄則
