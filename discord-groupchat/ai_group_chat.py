@@ -8728,11 +8728,13 @@ async def _daily_trend_loop():
 
 # ---------- 禁酒の声かけ（毎朝7時）と、飲まなかった日の記録 ----------
 # 2026-12-07 本人の希望：「朝7時・励まし寄り・日数を数える」。
-# 記録は history/sober.json（.gitignore 済み＝GitHubに上げない）。
-# 拾うのは【発言まるごと】がその形の時だけ。「飲まなかったら〜」のように
-# 文の一部に出ただけでは記録しない（勝手に動かない）。
+# 日数の記録はアーティファクト「禁酒カード」に一本化した（本人が選んだ）。
+# ボットは朝の声かけと、記録の言葉が来た時にカードへ案内するだけ。
+# 拾うのは【発言まるごと】がその形の時だけ（文の一部に出ただけでは反応しない）。
 SOBER_HOUR = int(os.getenv("SOBER_HOUR", "7"))
-SOBER_FILE = HISTORY_DIR / "sober.json"
+SOBER_FILE = HISTORY_DIR / "sober.json"   # 声かけのオンオフ・送り先・送った日だけ
+# 記録の本体（はんこ）は claude.ai のアーティファクト「禁酒カード」に置く（本人だけが見られる）
+SOBER_CARD_URL = os.getenv("SOBER_CARD_URL", "https://claude.ai/artifact/KvLRxwkem5GH7s9gQhqs4M")
 
 _SOBER_WHEN = r"(?:(今日|きょう|今夜|昨日|きのう|昨夜|ゆうべ)(?:は|も)?[、,]?\s*)?"
 _SOBER_OK_RE = re.compile(
@@ -8782,15 +8784,6 @@ def _sober_save(d):
     _write_json(SOBER_FILE, d, "sober")
 
 
-def _sober_day(word, now=None):
-    """記録する日付。「今日」は朝5時までなら前の日として数える（寝る前の報告）。"""
-    now = now or datetime.now(JST)
-    base = (now - timedelta(hours=5)).date()
-    if word in ("昨日", "きのう", "昨夜", "ゆうべ"):
-        return now.date() - timedelta(days=1)
-    return base
-
-
 def _sober_kind(text):
     """("ok"|"slip"|"ask"|"on"|"off", 日付の語) / None。発言まるごとの時だけ。"""
     t = (text or "").strip()
@@ -8810,52 +8803,17 @@ def _sober_kind(text):
     return None
 
 
-def _sober_counts(days):
-    """(最後に飲んだ日のあとの「飲まなかった日」, 通算)。
-    報告し忘れた日は数えないが、途切れ扱いにもしない（飲んだ日だけが区切り）。"""
-    slips = [k for k, v in days.items() if v == "slip"]
-    since = max(slips) if slips else ""
-    streak = sum(1 for k, v in days.items() if v == "ok" and k > since)
-    total = sum(1 for v in days.values() if v == "ok")
-    return streak, total
-
-
-def _sober_status_line(d):
-    streak, total = _sober_counts(d.get("days", {}))
-    if not d.get("days"):
-        return "まだ記録はありません。夜に「今日飲まなかった」と送ると1日目になります。"
-    s = f"飲まなかった日：**{streak}日**"
-    if total != streak:
-        s += f"（通算{total}日）"
-    return s
-
-
-def _sober_record(cid, kind, word, now=None):
-    d = _sober_load()
-    day = _sober_day(word, now)
-    d.setdefault("days", {})[day.isoformat()] = kind
-    if cid:
-        d["cid"] = cid
-    _sober_save(d)
-    streak, total = _sober_counts(d["days"])
-    if kind == "ok":
-        return (f"✅ {day.month}/{day.day} を「飲まなかった日」に記録しました。\n"
-                f"これで **{streak}日**" + (f"（通算{total}日）" if total != streak else "")
-                + "。よく越えましたね。")
-    return (f"📝 {day.month}/{day.day} は飲んだ日として記録しました。\n"
-            f"通算の{total}日は消えません。明日の夜からまた1日目を数えましょう。"
-            "正直に記録できたこと自体が、続ける力です。")
-
-
-def _sober_morning_text(d, now=None):
+def _sober_morning_text(now=None):
     now = now or datetime.now(JST)
     cheer = _SOBER_CHEERS[now.date().toordinal() % len(_SOBER_CHEERS)]
-    return (f"🌅 おはようございます。禁酒の声かけです。\n"
-            f"{_sober_status_line(d)}\n{cheer}\n"
-            "夜まで飲まずに過ごせたら「**今日飲まなかった**」と送ってください。")
+    return (f"🌅 おはようございます。禁酒の声かけです。\n{cheer}\n"
+            f"夜まで飲まずに過ごせたら、禁酒カードにはんこを押してください。\n{SOBER_CARD_URL}")
 
 
-def _sober_reply(cid, kind, word):
+def _sober_reply(cid, kind, word=""):
+    """記録はサイト（禁酒カード）に一本化した（2026-12-07・本人の選択）。
+    Discord で記録すると日数が2か所で別々に数えられて食い違うので、
+    ここでは記録せず、サイトへ案内する。"""
     d = _sober_load()
     if kind in ("on", "off"):
         d["on"] = kind == "on"
@@ -8863,10 +8821,15 @@ def _sober_reply(cid, kind, word):
             d["cid"] = cid
         _sober_save(d)
         return (f"🌅 毎朝{SOBER_HOUR}時の禁酒の声かけを**オン**にしました（このチャンネルに送ります）。"
-                if d["on"] else "禁酒の声かけを**オフ**にしました（記録は残してあります）。")
+                if d["on"] else "禁酒の声かけを**オフ**にしました。")
     if kind == "ask":
-        return "🍵 " + _sober_status_line(d)
-    return _sober_record(cid, kind, word)
+        return f"🍵 日数は禁酒カードで見られます。\n{SOBER_CARD_URL}"
+    if kind == "slip":
+        return ("記録はDiscordではなく禁酒カードに付けています。"
+                "「今日は飲んでしまった」を押しておいてください。"
+                f"正直に付けられること自体が、続ける力です。\n{SOBER_CARD_URL}")
+    return ("よく越えましたね。記録はDiscordではなく禁酒カードに付けています。"
+            f"はんこを押しておいてください。\n{SOBER_CARD_URL}")
 
 
 async def _sober_loop():
@@ -8885,7 +8848,7 @@ async def _sober_loop():
                 continue
             d["last_morning"] = today
             _sober_save(d)
-            await send_as(orch, cid, _sober_morning_text(d, now))
+            await send_as(orch, cid, _sober_morning_text(now))
         except Exception as e:  # noqa: BLE001
             _log_error("sober_morning", e)
 

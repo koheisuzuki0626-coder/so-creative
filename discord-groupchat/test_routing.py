@@ -7063,18 +7063,14 @@ def run():
                "昨日飲まなかったんだけど、眠れなかった"):
         check(f"記録しない: {_t}", _k(_t), None)
     from datetime import datetime as _dtS
-    _n = _dtS(2026, 12, 8, 2, 0, tzinfo=bot.JST)
-    check("朝5時前の「今日」は前の日として数える",
-          bot._sober_day("今日", _n).isoformat(), "2026-12-07")
-    check("飲んだ日で区切り、報告し忘れた日は途切れにしない",
-          bot._sober_counts({"2026-12-01": "ok", "2026-12-02": "slip",
-                             "2026-12-03": "ok", "2026-12-05": "ok"}), (2, 3))
-    _rec = bot._sober_reply(0, "ok", "今日")
-    check("記録すると日数を返す", "記録しました" in _rec, True)
-    check("記録が隔離先に入る（本物の history/ ではない）",
-          str(bot.SOBER_FILE).startswith(str(bot.HISTORY_DIR)), True)
-    _mt = bot._sober_morning_text(bot._sober_load(), _dtS(2026, 12, 8, 7, 0, tzinfo=bot.JST))
-    check("朝の声かけに日数が入る", "飲まなかった日" in _mt, True)
+    # 記録は禁酒カード（アーティファクト）に一本化。Discordでは記録せず案内する
+    check("記録の言葉にはカードを案内する", bot.SOBER_CARD_URL in bot._sober_reply(0, "ok"), True)
+    bot._sober_reply(0, "ok"); bot._sober_reply(0, "slip")
+    check("Discord側には記録しない（日数が2か所に分かれない）",
+          bot._sober_load().get("days", {}), {})
+    check("日数の質問にもカードを案内する", bot.SOBER_CARD_URL in bot._sober_reply(0, "ask"), True)
+    _mt = bot._sober_morning_text(_dtS(2026, 12, 8, 7, 0, tzinfo=bot.JST))
+    check("朝の声かけにカードのリンクが入る", bot.SOBER_CARD_URL in _mt, True)
     check("朝の声かけの係が起動時に立つ（守り手）", "_sober_loop()" in bot_src(), True)
     bot._sober_save({"on": True, "cid": 0, "days": {}, "last_morning": ""})
 
