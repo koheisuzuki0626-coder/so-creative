@@ -7048,6 +7048,36 @@ def run():
         bot._drive_pending_save([])
         _note.unlink(missing_ok=True)
 
+    print("■ 禁酒の声かけと記録（2026-12-07）")
+    _k = lambda x: (bot._sober_kind(x) or (None,))[0]
+    for _t in ("今日飲まなかった", "今日は飲まなかった！", "お酒飲まなかった",
+               "昨日飲まなかった", "今日も飲まなかったよ", "禁酒できた"):
+        check(f"記録する: {_t}", _k(_t), "ok")
+    for _t in ("お酒飲んじゃった", "今日はお酒飲んでしまった", "禁酒失敗"):
+        check(f"飲んだ日として記録: {_t}", _k(_t), "slip")
+    check("日数を聞く", _k("禁酒何日目？"), "ask")
+    check("声かけを止める", _k("禁酒の声かけオフ"), "off")
+    # 話題に出しただけ・質問・別の飲み物では動かない（勝手に記録しない）
+    for _t in ("禁酒の声かけっていうのできるの？", "飲まなかったら怒られるかな",
+               "今日飲まなかった？", "薬飲まなかった", "飲んじゃった",
+               "昨日飲まなかったんだけど、眠れなかった"):
+        check(f"記録しない: {_t}", _k(_t), None)
+    from datetime import datetime as _dtS
+    _n = _dtS(2026, 12, 8, 2, 0, tzinfo=bot.JST)
+    check("朝5時前の「今日」は前の日として数える",
+          bot._sober_day("今日", _n).isoformat(), "2026-12-07")
+    check("飲んだ日で区切り、報告し忘れた日は途切れにしない",
+          bot._sober_counts({"2026-12-01": "ok", "2026-12-02": "slip",
+                             "2026-12-03": "ok", "2026-12-05": "ok"}), (2, 3))
+    _rec = bot._sober_reply(0, "ok", "今日")
+    check("記録すると日数を返す", "記録しました" in _rec, True)
+    check("記録が隔離先に入る（本物の history/ ではない）",
+          str(bot.SOBER_FILE).startswith(str(bot.HISTORY_DIR)), True)
+    _mt = bot._sober_morning_text(bot._sober_load(), _dtS(2026, 12, 8, 7, 0, tzinfo=bot.JST))
+    check("朝の声かけに日数が入る", "飲まなかった日" in _mt, True)
+    check("朝の声かけの係が起動時に立つ（守り手）", "_sober_loop()" in bot_src(), True)
+    bot._sober_save({"on": True, "cid": 0, "days": {}, "last_morning": ""})
+
     print("■ テストが本物の記録を汚していないこと")
     # 事故（2026-08-21）：テストを流すたびに本物の history/errors.log へ
     # 偽のエラーが書かれ、ボットは再起動のたびに自己テストを流すので、

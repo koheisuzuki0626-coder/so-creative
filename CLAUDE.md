@@ -227,6 +227,7 @@ Mac で動いているボットは読まない。「ここで決めたのに Dis
 | 指定した制作会社の投稿を「企業らしくない」で落とさない | `_corp_gate` の `trusted`（`_channel_sources_for`） |
 | 見る層が1つに固まらない | `TREND_LAYERS` / `_todays_layer` |
 | 本人にしか直せない故障を共有ログに残す（メールは送らない） | `_alert_once_sync`（claude のログイン切れ・12時間に1回） |
+| 禁酒の記録は発言まるごとの時だけ（話題に出しただけでは記録しない） | `_sober_kind`（毎朝7時の声かけは `_sober_loop`・記録は history/sober.json） |
 | 制作の前に貯めた知見を【全部】読む（Claude Code 側） | `tools/insights_brief.py`（系統の回は全部・残りは `--chunks` で束にして読み手に） |
 
 ## ボットへの指示（プロンプト）を足すときの鉄則

@@ -41,6 +41,7 @@ MESSAGE CONTENT INTENT はオーケストレーター用にだけONにすれば�
   ・投稿後の効果測定（自分のチャンネルの実績で勝ちパターンを更新）
   ・会話中のYouTubeリンク：貼られたら中身を視聴して文脈に加える
   ・字幕が無い動画は、その場で文字起こしして字幕を作る
+  ・禁酒の声かけ（毎朝7時）と、飲まなかった日の記録
   ・動かし方のモード（2026-09-18）
   ・ルーティング判定（純粋関数・テスト対象）
   ・副作用のある行き先だけ、AIに一票入れさせる
@@ -8725,6 +8726,170 @@ async def _daily_trend_loop():
             print(f"[trend] 自動リサーチ失敗: {str(e)[:300]}")
 
 
+# ---------- 禁酒の声かけ（毎朝7時）と、飲まなかった日の記録 ----------
+# 2026-12-07 本人の希望：「朝7時・励まし寄り・日数を数える」。
+# 記録は history/sober.json（.gitignore 済み＝GitHubに上げない）。
+# 拾うのは【発言まるごと】がその形の時だけ。「飲まなかったら〜」のように
+# 文の一部に出ただけでは記録しない（勝手に動かない）。
+SOBER_HOUR = int(os.getenv("SOBER_HOUR", "7"))
+SOBER_FILE = HISTORY_DIR / "sober.json"
+
+_SOBER_WHEN = r"(?:(今日|きょう|今夜|昨日|きのう|昨夜|ゆうべ)(?:は|も)?[、,]?\s*)?"
+_SOBER_OK_RE = re.compile(
+    "^" + _SOBER_WHEN +
+    r"(?:(?:お?酒|アルコール)(?:を|は|も)?\s*)?"
+    r"(?:(?:飲|の)まなかった|(?:飲|の)んでない|(?:飲|の)んでいない|(?:飲|の)まずに過ごせた)"
+    r"(?:よ|です|ぞ|ー)?[。！!✨🍵☕️\s]*$"
+    "|^" + _SOBER_WHEN + r"禁酒(?:でき(?:た|ました)|成功)(?:よ|です)?[。！!✨\s]*$"
+)
+_SOBER_SLIP_RE = re.compile(
+    "^" + _SOBER_WHEN +
+    r"(?:お?酒|アルコール)(?:を|は)?\s*"
+    r"(?:飲|の)(?:んじゃった|んでしまった|んでしまいました|みました|んだ)(?:よ|です)?[。…！!\s]*$"
+    "|^" + _SOBER_WHEN + r"禁酒(?:失敗|やぶった|破った)(?:した|しました)?[。…！!\s]*$"
+)
+_SOBER_ASK_RE = re.compile(
+    r"^禁酒(?:は|の)?\s*(?:何日目|なんにちめ|何日|カウント|記録|日数)(?:は|を)?"
+    r"(?:見せて|教えて)?[？?。]*$"
+)
+_SOBER_SWITCH_RE = re.compile(r"^禁酒の声かけ(?:を)?\s*(オン|オフ|on|off)[。]?$", re.I)
+
+_SOBER_CHEERS = (
+    "昨日の自分がつないでくれた1日です。今日もそのまま渡していきましょう。",
+    "飲まない夜を重ねるほど、朝の頭がはっきりしていきます。",
+    "1日ずつで大丈夫です。今日の夜だけ越えれば、それで1日です。",
+    "ここまで続けてきたのは、あなた自身の力です。",
+    "眠りの質は、飲まない日が続くほど戻ってきます。今日もその途中です。",
+    "飲みたくなったら、炭酸水か温かいお茶をひとつ。15分で波は引きます。",
+    "数字が増えるたびに、体のほうも少しずつ軽くなっています。",
+    "今日も、夜に「飲まなかった」と言える日にしましょう。",
+    "続けている自分を、ちゃんと認めてあげてください。",
+    "迷った夜は、ここに一言送ってください。一緒に越えます。",
+    "朝がすっきりしているなら、それが昨日の選択の答えです。",
+    "完璧じゃなくていいんです。続けようとしていること自体に価値があります。",
+    "1日の積み重ねは、気づいた時には大きな差になっています。",
+    "今日も無理せず、自分のペースで。",
+)
+
+
+def _sober_load():
+    d = {"on": True, "cid": 0, "days": {}, "last_morning": ""}
+    d.update(_read_json(SOBER_FILE))
+    return d
+
+
+def _sober_save(d):
+    _write_json(SOBER_FILE, d, "sober")
+
+
+def _sober_day(word, now=None):
+    """記録する日付。「今日」は朝5時までなら前の日として数える（寝る前の報告）。"""
+    now = now or datetime.now(JST)
+    base = (now - timedelta(hours=5)).date()
+    if word in ("昨日", "きのう", "昨夜", "ゆうべ"):
+        return now.date() - timedelta(days=1)
+    return base
+
+
+def _sober_kind(text):
+    """("ok"|"slip"|"ask"|"on"|"off", 日付の語) / None。発言まるごとの時だけ。"""
+    t = (text or "").strip()
+    if not t or len(t) > 30:
+        return None
+    m = _SOBER_SWITCH_RE.match(t)
+    if m:
+        return ("on" if m.group(1).lower() in ("オン", "on") else "off", "")
+    if _SOBER_ASK_RE.match(t):
+        return ("ask", "")
+    m = _SOBER_SLIP_RE.match(t)
+    if m:
+        return ("slip", next((g for g in m.groups() if g), ""))
+    m = _SOBER_OK_RE.match(t)
+    if m:
+        return ("ok", next((g for g in m.groups() if g), ""))
+    return None
+
+
+def _sober_counts(days):
+    """(最後に飲んだ日のあとの「飲まなかった日」, 通算)。
+    報告し忘れた日は数えないが、途切れ扱いにもしない（飲んだ日だけが区切り）。"""
+    slips = [k for k, v in days.items() if v == "slip"]
+    since = max(slips) if slips else ""
+    streak = sum(1 for k, v in days.items() if v == "ok" and k > since)
+    total = sum(1 for v in days.values() if v == "ok")
+    return streak, total
+
+
+def _sober_status_line(d):
+    streak, total = _sober_counts(d.get("days", {}))
+    if not d.get("days"):
+        return "まだ記録はありません。夜に「今日飲まなかった」と送ると1日目になります。"
+    s = f"飲まなかった日：**{streak}日**"
+    if total != streak:
+        s += f"（通算{total}日）"
+    return s
+
+
+def _sober_record(cid, kind, word, now=None):
+    d = _sober_load()
+    day = _sober_day(word, now)
+    d.setdefault("days", {})[day.isoformat()] = kind
+    if cid:
+        d["cid"] = cid
+    _sober_save(d)
+    streak, total = _sober_counts(d["days"])
+    if kind == "ok":
+        return (f"✅ {day.month}/{day.day} を「飲まなかった日」に記録しました。\n"
+                f"これで **{streak}日**" + (f"（通算{total}日）" if total != streak else "")
+                + "。よく越えましたね。")
+    return (f"📝 {day.month}/{day.day} は飲んだ日として記録しました。\n"
+            f"通算の{total}日は消えません。明日の夜からまた1日目を数えましょう。"
+            "正直に記録できたこと自体が、続ける力です。")
+
+
+def _sober_morning_text(d, now=None):
+    now = now or datetime.now(JST)
+    cheer = _SOBER_CHEERS[now.date().toordinal() % len(_SOBER_CHEERS)]
+    return (f"🌅 おはようございます。禁酒の声かけです。\n"
+            f"{_sober_status_line(d)}\n{cheer}\n"
+            "夜まで飲まずに過ごせたら「**今日飲まなかった**」と送ってください。")
+
+
+def _sober_reply(cid, kind, word):
+    d = _sober_load()
+    if kind in ("on", "off"):
+        d["on"] = kind == "on"
+        if cid:
+            d["cid"] = cid
+        _sober_save(d)
+        return (f"🌅 毎朝{SOBER_HOUR}時の禁酒の声かけを**オン**にしました（このチャンネルに送ります）。"
+                if d["on"] else "禁酒の声かけを**オフ**にしました（記録は残してあります）。")
+    if kind == "ask":
+        return "🍵 " + _sober_status_line(d)
+    return _sober_record(cid, kind, word)
+
+
+async def _sober_loop():
+    """毎朝 SOBER_HOUR 時（JST）に禁酒の声かけを送る。送った日付を保存するので
+    再起動を繰り返しても二重に送らない。"""
+    while True:
+        await asyncio.sleep(60)
+        try:
+            d = _sober_load()
+            cid = int(d.get("cid") or gen_settings.get("trend_cid") or TREND_CHANNEL_ID or 0)
+            if not d.get("on") or not cid:
+                continue
+            now = datetime.now(JST)
+            today = now.date().isoformat()
+            if now.hour != SOBER_HOUR or d.get("last_morning") == today:
+                continue
+            d["last_morning"] = today
+            _sober_save(d)
+            await send_as(orch, cid, _sober_morning_text(d, now))
+        except Exception as e:  # noqa: BLE001
+            _log_error("sober_morning", e)
+
+
 DRIVE_WATCH_HOUR = int(os.getenv("DRIVE_WATCH_HOUR", "9"))
 DRIVE_EXPIRED_NOTE = (
     "🔑 **Google Drive の認証が切れています**\n"
@@ -15818,6 +15983,7 @@ async def on_ready():
         _track(asyncio.create_task(_drive_watch_loop()))
         _track(asyncio.create_task(_trend_drive_loop()))
         _track(asyncio.create_task(_drive_retry_loop()))
+        _track(asyncio.create_task(_sober_loop()))
         # 再起動前に投入したモーション生成があれば、完了監視を再開する
         job = _load_motion_job()
         if job and job.get("cid") and time.time() - job.get("submitted_at", 0) < 3600:
@@ -16365,6 +16531,13 @@ async def _dispatch_message(message):
         _fired(cid, f"記録の読み返し({_show})", content)
         add_history(cid, message.author.display_name, content)
         await send_as(orch, cid, _read_note(_show, 5))
+        return
+    # 禁酒の記録・日数の確認・声かけのオンオフ（発言まるごとの時だけ）
+    _sob = _sober_kind(content)
+    if _sob:
+        _fired(cid, f"禁酒({_sob[0]})", content)
+        add_history(cid, message.author.display_name, content)
+        await send_as(orch, cid, _sober_reply(cid, *_sob))
         return
     _note = _note_kind(content)
     if _note:
