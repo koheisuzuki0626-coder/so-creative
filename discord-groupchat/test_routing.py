@@ -4178,9 +4178,9 @@ def run():
     check("編集データは渡さない・3年保管と値段に入っている",
           "編集データ" in bot.MY_PRICING_NOTE and "渡さない" in bot.MY_PRICING_NOTE
           and "3年保管" in bot.MY_PRICING_NOTE, True)
-    check("段の人数は梅0〜1人・竹松2人以上（上限なし）と値段に入っている",
-          "梅0〜1人" in bot.MY_PRICING_NOTE and "上限なし" in bot.MY_PRICING_NOTE
-          and "3人まで" not in bot.MY_PRICING_NOTE, True)
+    check("段の人数は梅0〜1人・竹2人まで・松3人以上（主な登場人物だけ）と値段に入っている",
+          "梅0〜1人" in bot.MY_PRICING_NOTE and "竹2人まで" in bot.MY_PRICING_NOTE
+          and "松3人以上" in bot.MY_PRICING_NOTE and "全員数える" not in bot.MY_PRICING_NOTE, True)
     check("『不明』を埋めさせない", "埋めない" in _dg, True)
     check("視聴時に数えたか推定かを言わせる",
           "推定かを必ず書く" in bot.VIDEO_STUDY_PROMPT, True)
