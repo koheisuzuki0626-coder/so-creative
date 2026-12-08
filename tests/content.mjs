@@ -43,21 +43,22 @@ check('閉じていても本文が読める(クローラ対策)', faqUi.every(u 
 /* 「人数そのもので変わらない」とだけ書くと「何人出しても同じ」に読める。
    実際は 0人→1人（梅→竹）と 2人→3人（竹→松）で上がるので、
    「同じ段の中なら変わらない／段が上がれば上がる」の両方を書く */
-/* 2026-12-06 本人の決定：映る人は背景も含めて全員数える。梅0〜1人、竹と松は2人以上・上限なし。
-   竹と松の違いは人数ではなく仕上げ（松はテイクを多く撮って選び、カットごとに色と効果音）。 */
+/* 2026-12-08 本人の決定（12-06 の「全員数える・竹松2人以上」を改めた）：数えるのは主な登場人物だけ。
+   梅0〜1人、竹2人まで、松3人以上・上限なし。松は仕上げも作り込む（テイクから選び、カットごとに色と効果音）。 */
 check('人数と料金の関係を FAQ で説明している',
     faqUi.some((u) => /梅・竹・松/.test(u.q)
-        && /映る人はすべて数えます/.test(u.a)
-        && /人数に上限はありません/.test(u.a)
-        && /竹と松は何人映っても同じ料金です/.test(u.a)
+        && /主な登場人物が2人なら竹、3人以上なら松です/.test(u.a)
+        && /背景に映る人は数えません/.test(u.a)
+        && /同じ段の中なら人数で変わりません/.test(u.a)
         && /1カットごとに複数のテイクから選び/.test(u.a)));
 check('「人数では変わらない」とだけ書いていない',
     !faqUi.some((u) => /登場人物の人数そのもので料金は変わりません/.test(u.a)));
 /* 9/22：上限（松で3人）を超える場合の行き先が書いていなかった。
    尺（5分超）と本数（上限超）には「同じ考え方でお見積り」があるのに人数だけ無く、
    しかも採用のサンプルが4人で、自分のサンプルが上限を超えていた */
-/* 12-06：人数の上限を外したので、古い「上限・個別見積り・背景は数えない」が残っていないこと */
-const oldCast = /4人以上|2人まで|3人まで|背景に映る人は(料金の人数に)?数えません|上限（松で3人）/;
+/* 12-08：竹2人まで・松3人以上（主な登場人物だけ数える）に改めたので、12-06 の「全員数える・竹松2人以上」と、
+   9/22 以前の「4人以上は個別見積り・松で3人まで」が残っていないこと */
+const oldCast = /4人以上|3人まで|映る人はすべて数えます|竹と松は何人映っても|竹（人物2人以上）|上限（松で3人）/;
 for (const f of readdirSync(ROOT).filter((n) => n.endsWith('.html')).concat(['assets/pricing.js'])) {
     const src = readFileSync(`${ROOT}/${f}`, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
     check(`${f} に古い人数の上限が残っていない`, !oldCast.test(src), (src.match(oldCast) || [''])[0]);
@@ -70,8 +71,8 @@ check('契約書ひな形も編集データを渡さない・3年保管で揃っ
     /引き渡さない/.test(readFileSync(`${ROOT}/成果物/書類ひな形/業務委託契約書.md`, 'utf8'))
     && !/引渡しを希望する場合は、別途協議/.test(readFileSync(`${ROOT}/成果物/書類ひな形/業務委託契約書.md`, 'utf8'))
     && /プロンプトの記録を納品後3年間保管/.test(readFileSync(`${ROOT}/成果物/書類ひな形/業務委託契約書.md`, 'utf8')));
-check('料金ページで背景の人も数えると書いている',
-    /映る人はすべて数えます/.test(readFileSync(`${ROOT}/pricing.html`, 'utf8')));
+check('料金ページで背景の人は数えないと書いている（2026-12-08）',
+    /背景に映る人は数えません/.test(readFileSync(`${ROOT}/pricing.html`, 'utf8')));
 /* 縦型は段の特典ではなく別の1本。機械で切らないことを明記しているか */
 check('縦型の扱いを FAQ で説明している',
     faqUi.some(u => /縦型/.test(u.q) && /設計し直します/.test(u.a) && /2本/.test(u.a)));
@@ -971,8 +972,8 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
     }
     /* サンプルに映る人数が、タイトルの段で作れる人数を超えていないか。
        超えるなら、その旨を本文に書いていること。
-       2026-12-06：梅は1人まで、竹と松は上限なし（映る人を全員数える） */
-    const CAP = { '梅': 1, '竹': Infinity, '松': Infinity };
+       2026-12-08：梅1人まで、竹2人まで、松は上限なし（主な登場人物だけ数える） */
+    const CAP = { '梅': 1, '竹': 2, '松': Infinity };
     for (const [f, , label] of LEAD) {
         const h = readFileSync(`${ROOT}/${f}`, 'utf8');
         const m = h.match(/登場人物は(\d+)人/);
@@ -1194,10 +1195,10 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
     check('松の人の声なしの返しが、どこでも計算機と同じ額',
         !/人の声を入れないなら −¥25,000/.test(readFileSync(`${ROOT}/pricing.html`, 'utf8'))
         && /人の声を入れないなら −¥70,000/.test(readFileSync(`${ROOT}/pricing.html`, 'utf8')));
-    /* 2026-12-06：会社紹介のサンプルには6人映るので「2人」ではなく「2人以上」（本人の決定） */
-    check('会社紹介サンプルの登場人物は「2人以上」と書いている',
-        /人物が2人以上映るので竹/.test(readFileSync(`${ROOT}/works.html`, 'utf8'))
-        && /人物が2人以上映るので料金表の<b>竹/.test(readFileSync(`${ROOT}/company-video.html`, 'utf8')));
+    /* 2026-12-08：数えるのは主な登場人物だけ。会社紹介のサンプルは主な登場人物2人＝竹（背景の人は数えない） */
+    check('会社紹介サンプルは「主な登場人物が2人なので竹」と書いている',
+        /主な登場人物が2人なので竹/.test(readFileSync(`${ROOT}/works.html`, 'utf8'))
+        && /主な登場人物が2人なので料金表の<b>竹/.test(readFileSync(`${ROOT}/company-video.html`, 'utf8')));
     /* 2026-12-06：BGMは音源サイトも使う（本人の決定）。契約書 第6条の3 ③ と食い違わないこと */
     {
         const cr = readFileSync(`${ROOT}/copyright.html`, 'utf8');
@@ -1924,12 +1925,12 @@ check('退職時の書面を引用していない',
     for (const f of ['index.html', 'pricing.html']) {
         const h = readFileSync(`${ROOT}/${f}`, 'utf8');
         const head = (h.match(/<thead><tr><th scope="col">尺(?:（1本）)?<\/th>([\s\S]*?)<\/tr><\/thead>/) || [])[1] || '';
-        check(`${f} の料金表の見出しに人数がある`, /0〜1人/.test(head) && /2人以上/.test(head) && /作り込み/.test(head), head.replace(/<[^>]+>/g, ' ').trim());
+        check(`${f} の料金表の見出しに人数がある`, /0〜1人/.test(head) && /2人まで/.test(head) && /3人以上/.test(head) && /作り込み/.test(head), head.replace(/<[^>]+>/g, ' ').trim());
     }
     const pg = await open(browser, { page: 'pricing.html' });
     const opts = await pg.locator('#calc-tier .calc-opt').allInnerTexts();
     check('計算機の段の選択肢に人数がある',
-        /0〜1人/.test(opts[0] || '') && /2人以上/.test(opts[1] || '') && /作り込み/.test(opts[2] || ''), opts.join(' / ').replace(/\n/g, ' '));
+        /0〜1人/.test(opts[0] || '') && /2人まで/.test(opts[1] || '') && /3人以上/.test(opts[2] || '') && /作り込み/.test(opts[2] || ''), opts.join(' / ').replace(/\n/g, ' '));
     await pg.close();
 }
 

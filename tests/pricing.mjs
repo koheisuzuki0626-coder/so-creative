@@ -56,7 +56,7 @@ check('尺の行に名前がついている（読み上げ用）',
     && (await page.locator('#calc-len .calc-len-row[data-row="0"] > span').first().innerText()) === '1本目');
 
 /* ---- 段の説明は客先向けの言葉か ---- */
-for (const [t, must, use, rev] of [['ume', '映る人は1人まで', 'SNS', 2], ['take', '2人以上・上限なし', '採用', 3], ['matsu', '人物ナレーション込み（1名', '大きな画面', 3]]) {
+for (const [t, must, use, rev] of [['ume', '主な登場人物は1人まで', 'SNS', 2], ['take', '主な登場人物は2人まで', '採用', 3], ['matsu', '人物ナレーション込み（1名', '大きな画面', 3]]) {
     await page.locator(`#calc-tier .calc-opt[data-tier="${t}"]`).click();
     const h = await page.locator('#calc-tier-hint').innerText();
     check(`${t} の中身が納品物の言葉で出る`, h.includes(must) && /納品/.test(h), h.slice(0, 34));
