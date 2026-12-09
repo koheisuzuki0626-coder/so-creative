@@ -7090,24 +7090,6 @@ def run():
           "連続" in bot._sober_morning_text(_now8), False)
     bot._sober_save({"on": True, "cid": 0, "days": {}, "last_morning": ""})
 
-    print("■ 毎日のショート台本（2026-12-10）")
-    check("オンオフは発言まるごとの時だけ", (bot._short_switch("ショート台本オフ"),
-          bot._short_switch("毎日のショートプロンプトをオン"),
-          bot._short_switch("ショート台本オフにしたらどうなる？")), ("off", "on", None))
-    check("毎朝の係が起動時に立つ（守り手）", "_short_loop()" in bot_src(), True)
-    check("見本（赤ずきん）は形の検査を通る", bot._short_parse(bot.SHORT_EXAMPLE), "赤ずきん")
-    check("形が崩れた出力は送らない（守り手）",
-          (bot._short_parse("今日は白雪姫です！"), bot._short_parse(""),
-           bot._short_parse(bot.SHORT_EXAMPLE.replace("#Shorts", ""))), (None, None, None))
-    check("使った元ネタは選ばせない", "赤ずきん" in bot._short_prompt(
-          list(bot.SHORT_USED_SEED) + [q[0] for q in bot.SHORT_QUEUE]).split("見本：")[0], True)
-    check("次案に出してあった白雪姫から使う",
-          bot._short_next(list(bot.SHORT_USED_SEED)), ("白雪姫", "毒りんごを返品しに行く"))
-    check("12-09までに出した元ネタは初めから使用済み", bot._short_load()["used"][:3],
-          list(bot.SHORT_USED_SEED))
-    _shm = bot._short_message(bot.SHORT_EXAMPLE, __import__("datetime").datetime(2026, 12, 11, 9, 0))
-    check("送る文に「生成を押す」の案内が入る", "「生成」を1回押して" in _shm, True)
-
     print("■ テストが本物の記録を汚していないこと")
     # 事故（2026-08-21）：テストを流すたびに本物の history/errors.log へ
     # 偽のエラーが書かれ、ボットは再起動のたびに自己テストを流すので、

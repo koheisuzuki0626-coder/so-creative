@@ -42,7 +42,6 @@ MESSAGE CONTENT INTENT はオーケストレーター用にだけONにすれば�
   ・会話中のYouTubeリンク：貼られたら中身を視聴して文脈に加える
   ・字幕が無い動画は、その場で文字起こしして字幕を作る
   ・禁酒の声かけ（毎朝7時）と、飲まなかった日の記録
-  ・毎日のショート台本（NotebookLM用）
   ・動かし方のモード（2026-09-18）
   ・ルーティング判定（純粋関数・テスト対象）
   ・副作用のある行き先だけ、AIに一票入れさせる
@@ -8887,178 +8886,6 @@ async def _sober_loop():
             _log_error("sober_morning", e)
 
 
-# ---------- 毎日のショート台本（NotebookLM用） ----------
-# 2026-12-10 本人の指示「その生成方法を毎日の投稿内容にして」。
-# 12-09 に Discord で出した「赤ずきん × 顔認証」と同じ形（①ソース ②指示 ③生成 ＋投稿タイトル）を、
-# 毎朝1本ぶん新しい元ネタで送る。生成ボタンは本人が押す（NotebookLMは外から操作できない）。
-# 使った元ネタは保存し、同じ昔話を2度出さない。形が崩れた出力は送らない（空振りの日はログだけ）。
-SHORT_HOUR = int(os.getenv("SHORT_HOUR", "9"))
-SHORT_FILE = HISTORY_DIR / "daily_short.json"   # オンオフ・送り先・送った日・使った元ネタ
-SHORT_USED_SEED = ("鶴の恩返し", "一寸法師", "赤ずきん")   # 12-09 までに出したもの
-# 12-03 に「次案」として本人に出してあったもの。先にこれを使う。
-SHORT_QUEUE = (("白雪姫", "毒りんごを返品しに行く"),
-               ("ウサギとカメ", "カメがタクシーに乗る"))
-_SHORT_SWITCH_RE = re.compile(
-    r"^(?:毎日の)?ショート(?:の)?(?:台本|プロンプト|日課)(?:を)?\s*(オン|オフ|on|off)[。]?$", re.I)
-
-SHORT_EXAMPLE = """**① 「ソースを追加」→「コピーしたテキスト」に貼る**
-```
-タイトル：赤ずきん、顔認証で止められる
-
-元ネタ：赤ずきん
-ズレ：おばあさんの家の玄関が顔認証になっている
-
-0〜3秒
-映像：森の中の家の前に立つ赤ずきん
-ナレーション「赤ずきん、おばあさんの家に到着」
-
-4〜10秒
-映像：玄関の顔認証パネルに赤い×印
-機械の声「認証できません。ずきんを外してください」
-赤ずきん「外したら、ただの子やん！」
-
-11〜13秒
-映像：ドアが開き、おばあさんの服を着たオオカミが顔を出す
-オオカミ「ワシ、一発で通ったで」
-赤ずきん「そっちは通すんかい！」
-```
-
-**② 「動画解説」の設定で「ショート」を選び、指示欄に貼る**
-```
-ソースの台本をそのまま使い、日本語で13秒の縦型ショート動画を作ってください。
-・冒頭1秒で、赤いずきんの女の子を大きく映す
-・セリフは台本どおり。言葉を足さない
-・前置き、解説、まとめ、教訓は入れない
-・オオカミが「通ったで」と言い、赤ずきんがツッコんだら終了
-・やわらかい絵本風のイラスト
-・セリフは関西弁のテンポで
-```
-
-**③ 「生成」を押す**
-
-**投稿タイトル**
-```
-赤ずきん、オオカミは顔パスなんかい #Shorts
-```"""
-
-
-def _short_load():
-    d = {"on": True, "cid": 0, "last": "", "used": list(SHORT_USED_SEED)}
-    d.update(_read_json(SHORT_FILE))
-    return d
-
-
-def _short_save(d):
-    _write_json(SHORT_FILE, d, "short")
-
-
-def _short_switch(text):
-    m = _SHORT_SWITCH_RE.match((text or "").strip())
-    if not m:
-        return None
-    return "on" if m.group(1).lower() in ("オン", "on") else "off"
-
-
-def _short_switch_reply(cid, kind):
-    d = _short_load()
-    d["on"] = kind == "on"
-    if cid:
-        d["cid"] = cid
-    _short_save(d)
-    return (f"🎬 毎朝{SHORT_HOUR}時に、ショート1本ぶんの台本とプロンプトを**送ります**（このチャンネルに）。"
-            if d["on"] else "毎日のショート台本を**止めました**。")
-
-
-def _short_next(used):
-    """次に使う (元ネタ, ズレ)。ズレが None なら AI に任せる。"""
-    for src, twist in SHORT_QUEUE:
-        if src not in used:
-            return src, twist
-    return None, None
-
-
-def _short_prompt(used):
-    src, twist = _short_next(used)
-    if src:
-        pick = f"元ネタは「{src}」、ズレは「{twist}」で作ること。"
-    else:
-        pick = ("元ネタは、日本人なら誰でも知っている昔話・童話・寓話から1つ選ぶこと。"
-                f"次の元ネタは使用済みなので選ばない：{'、'.join(used)}。"
-                "ズレは、現代の身近な仕組み（スマホ・サブスク・セルフレジ・置き配など）を1つだけ持ち込む。")
-    return (
-        "YouTubeショート「昔話の〜なんかい」シリーズの、NotebookLMに貼るための1本ぶんを作る。\n"
-        f"{pick}\n\n"
-        "決まり：\n"
-        "・13秒。0〜3秒で元ネタが一目で分かる絵、4〜10秒でズレ、11〜13秒でオチのツッコミ\n"
-        "・ズレは1つだけ。前置き・解説・教訓なし。実在の企業名・商品名・人名を出さない\n"
-        "・セリフは関西弁のテンポ。オチは「〜なんかい！」型のツッコミ\n"
-        "・絵はやわらかい絵本風\n"
-        "・投稿タイトルは「〇〇、△△なんかい #Shorts」の形（タイトルの直後に半角スペースと #Shorts）\n\n"
-        "出力は次の見本と【まったく同じ見出し・同じ順番・同じコードブロックの分け方】で書く。"
-        "見本の前後に挨拶や説明を足さない。②の指示欄の箇条書きは、その回の絵とオチに合わせて書き換える。\n\n"
-        f"見本：\n{SHORT_EXAMPLE}"
-    )
-
-
-_SHORT_SRC_RE = re.compile(r"^元ネタ：\s*(.+?)\s*$", re.M)
-
-
-def _short_parse(out):
-    """形が見本どおりなら元ネタの名前、崩れていれば None（崩れたものは送らない）。"""
-    t = out or ""
-    m = _SHORT_SRC_RE.search(t)
-    if not m:
-        return None
-    need = ("①", "②", "③", "投稿タイトル", "#Shorts", "11〜13秒")
-    if not all(k in t for k in need) or t.count("```") < 6:
-        return None
-    return m.group(1)
-
-
-def _short_message(body, now):
-    return (f"🎬 **今日のショート**（{now.month}/{now.day}）\n"
-            "NotebookLMは貼っただけでは始まりません。最後に「生成」を1回押してください。"
-            "13秒より長くできたら、オチの直後で切ってください。\n\n" + body.strip())
-
-
-async def _short_make(used):
-    """台本を作る。形が崩れたら1回だけ作り直す。2回とも崩れたら (None, None)。"""
-    for _ in range(2):
-        out = await run_claude_cli(_short_prompt(used), background=True, neutral=True)
-        src = _short_parse(out)
-        if src and src not in used:
-            return src, out
-    return None, None
-
-
-async def _short_loop():
-    """毎朝 SHORT_HOUR 時（JST）にショート1本ぶんを送る。送った日付を保存するので
-    再起動を繰り返しても二重に送らない（作るのに失敗した日も、その日は再挑戦しない）。"""
-    while True:
-        await asyncio.sleep(60)
-        try:
-            d = _short_load()
-            cid = int(d.get("cid") or gen_settings.get("trend_cid") or TREND_CHANNEL_ID or 0)
-            if not d.get("on") or not cid:
-                continue
-            now = datetime.now(JST)
-            today = now.date().isoformat()
-            if now.hour != SHORT_HOUR or d.get("last") == today:
-                continue
-            d["last"] = today
-            _short_save(d)
-            src, body = await _short_make(d.get("used") or [])
-            if not body:
-                _log_error("daily_short", RuntimeError("台本の形が崩れたので今日は送らない"))
-                continue
-            d = _short_load()
-            d["used"] = list(d.get("used") or []) + [src]
-            _short_save(d)
-            await send_as(orch, cid, _short_message(body, now))
-        except Exception as e:  # noqa: BLE001
-            _log_error("daily_short", e)
-
-
 DRIVE_WATCH_HOUR = int(os.getenv("DRIVE_WATCH_HOUR", "9"))
 DRIVE_EXPIRED_NOTE = (
     "🔑 **Google Drive の認証が切れています**\n"
@@ -16153,7 +15980,6 @@ async def on_ready():
         _track(asyncio.create_task(_trend_drive_loop()))
         _track(asyncio.create_task(_drive_retry_loop()))
         _track(asyncio.create_task(_sober_loop()))
-        _track(asyncio.create_task(_short_loop()))
         # 再起動前に投入したモーション生成があれば、完了監視を再開する
         job = _load_motion_job()
         if job and job.get("cid") and time.time() - job.get("submitted_at", 0) < 3600:
@@ -16708,13 +16534,6 @@ async def _dispatch_message(message):
         _fired(cid, f"禁酒({_sob[0]})", content)
         add_history(cid, message.author.display_name, content)
         await send_as(orch, cid, _sober_reply(cid, *_sob))
-        return
-    # 毎日のショート台本のオンオフ（発言まるごとの時だけ）
-    _sh = _short_switch(content)
-    if _sh:
-        _fired(cid, f"ショート台本({_sh})", content)
-        add_history(cid, message.author.display_name, content)
-        await send_as(orch, cid, _short_switch_reply(cid, _sh))
         return
     _note = _note_kind(content)
     if _note:
