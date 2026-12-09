@@ -6948,6 +6948,11 @@ def run():
     check("CLAUDE.md に制作前の手順がある",
           "insights_brief.py" in (_Pth(bot.BASE_DIR).parent / "CLAUDE.md").read_text(
               encoding="utf-8"), True)
+    # 2026-12-09：制作の前はジャンルの1枚だけ読む（全記録から作った1枚）
+    _cm = (_Pth(bot.BASE_DIR).parent / "CLAUDE.md").read_text(encoding="utf-8")
+    check("CLAUDE.md が制作前にジャンルの1枚を読ませる", "fixtures/genre_sheets/" in _cm, True)
+    check("1枚は公開リポジトリに上げない",
+          "discord-groupchat/fixtures/genre_sheets/" in (_Pth(bot.BASE_DIR).parent / ".gitignore").read_text(encoding="utf-8"), True)
     _srcT = _insp.getsource(bot._run_trend_study)
     check("リサーチが投稿一覧を使う（守り手）",
           "_channel_uploads(_srcs)" in _srcT
