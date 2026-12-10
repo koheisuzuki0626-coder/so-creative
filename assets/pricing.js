@@ -96,6 +96,16 @@ const track = window.soTrack || (() => {});
            ⚠️ 秒単価を上げて定額の部分を下げる形にしないこと。複数本×長尺で値上がりする。
            tests/lib.mjs と同じ値にすること */
         const secFee = (t, sec) => t.perSec * sec;
+        /* 長尺割引（2026-12-11・本人の決定）。60秒を超える動画は、【1本ごとに】
+           60秒を超えた分の尺代を半額にする。合計秒数では判定しない
+           （30秒×4本には付かない）。支払う額 ＝ 式 − 長尺割引。
+           式（定価）そのものは変えていない。
+           ⚠️ 割引前の額を打ち消し線や「通常価格」として並べないこと（二重価格表示に見える）。
+              内訳に「長尺割引 −¥X」を1行出すだけにしている。
+           tests/lib.mjs の longDiscount と同じ式にすること */
+        const LONG = { over: 60, rate: 0.5 };
+        const longDiscount = (t, ls) =>
+            ls.reduce((a, l) => a + Math.max(0, l - LONG.over), 0) * t.perSec * LONG.rate;
         const LENGTHS = [
             { sec: 15,  label: '15秒' },
             { sec: 30,  label: '30秒' },
@@ -139,7 +149,9 @@ const track = window.soTrack || (() => {});
         /* 2026-11-30：期限は未定（本人の決定）。決めたら until に 'YYYY-MM-DD' を入れれば、その日の後は行ごと消える */
         const PROMO = { rate: 0.2, until: null, label: '終了時期は未定' };
         const promoOn = () => !PROMO.until || Date.now() <= new Date(`${PROMO.until}T23:59:59+09:00`).getTime();
-        const promoPrice = (total) => Math.round(total * (1 - PROMO.rate));
+        /* 長尺割引とは重ねない（2026-12-11）。20% は割引前の式の額にかけ、
+           長尺割引後の額より安いときだけ行を出す */
+        const promoPrice = (listTotal) => Math.round(listTotal * (1 - PROMO.rate));
         /* 合計は選択肢に無い秒数になりうる（120+90=210秒など）ので、その場で組み立てる */
         const secLabel = (sec) => {
             const hit = LENGTHS.find((l) => l.sec === sec);
@@ -188,6 +200,7 @@ const track = window.soTrack || (() => {});
                     <div><dt>企画・構成費（1案件に1回）</dt><dd data-c="base">¥120,000</dd></div>
                     <div hidden><dt data-c="cnt-dt">追加の本数 0本 × ¥80,000（2本目以降）</dt><dd data-c="cntfee">¥0</dd></div>
                     <div><dt data-c="len-dt">尺</dt><dd data-c="lenfee">¥0</dd></div>
+                    <div hidden><dt data-c="long-dt">長尺割引（60秒を超えた分の尺代を半額）</dt><dd data-c="longfee">¥0</dd></div>
                     <div><dt data-c="nar-dt">ナレーション</dt><dd data-c="narfee">¥0</dd></div>
                 </dl>
                 <p class="calc-lead">納品目安 <strong data-c="lead-v">約4週間</strong></p>
@@ -217,9 +230,10 @@ const track = window.soTrack || (() => {});
             const cntBox = q('cnt');
             const cntHint = q('cnt-hint');
             /* 本ごとの尺（秒）。長さが本数、合計が尺の合計。
-               料金は base + 秒単価 × 合計秒数 + ¥100,000 × (本数 − 1) なので、
-               どう割り振っても合計が同じなら金額は変わらない。
-               変わるのは「何を何秒で作るか」が相手に伝わるかどうか */
+               料金は base + 秒単価 × 合計秒数 + ¥80,000 × (本数 − 1) から、
+               本ごとの長尺割引（60秒を超えた分の尺代を半額）を引いたもの。
+               長尺割引は本ごとに効くので、合計が同じでも割り方で額が変わる
+               （120秒×1本には付くが、30秒×4本には付かない） */
             /* 置いた場所の尺で始める。ジャンルの計算機は、そのサンプルの実尺 */
             const initLen = Number(calc.dataset.calcLen) || 30;
             let lens = [initLen];
@@ -422,7 +436,8 @@ const track = window.soTrack || (() => {});
 
             /* 初期表示の render とユーザー操作を分ける。
                「自分で条件を変えた」だけを検討中とみなす */
-            const totalNow = () => PRICE.base + secFee(tier, totalSec()) + PRICE.perExtra * (count() - 1) + narFee();
+            const totalNow = () => PRICE.base + secFee(tier, totalSec()) + PRICE.perExtra * (count() - 1) + narFee()
+                - longDiscount(tier, lens);
 
             function touch() {
                 if (!used) { used = true; track('calc_use', { where, sec: totalSec(), count: count(), tier: tier.id, nar: narSummary() }); }
@@ -472,7 +487,8 @@ const track = window.soTrack || (() => {});
                    黙っていると下位の仕様を高く買う選択肢が残るので、その場で知らせる */
                 const matsuTier = TIERS.find((x) => x.narration);
                 const cheaperMatsu = !tier.narration && nars.some((m) => m !== 'none')
-                    && secFee(tier, sec) + narFee() > secFee(matsuTier, sec);
+                    && secFee(tier, sec) - longDiscount(tier, lens) + narFee()
+                        > secFee(matsuTier, sec) - longDiscount(matsuTier, lens);
                 /* 本ごとに違うモードを選べるので、使っているモードのぶんだけ説明を出す */
                 const used_ = new Set(nars);
                 const lines = [];
@@ -504,7 +520,9 @@ const track = window.soTrack || (() => {});
                 const cntFee = PRICE.perExtra * (n - 1);
                 const narN = narTracks();
                 const narFeeNow = narFee();
-                const total = planFee + cntFee + lenFee + narFeeNow;   // ＝ PRICE.base ＋ 尺 ＋ perExtra×(本数−1) ＋ ナレーション
+                const listTotal = planFee + cntFee + lenFee + narFeeNow;   // 式 ＝ PRICE.base ＋ 尺 ＋ perExtra×(本数−1) ＋ ナレーション
+                const longFee = longDiscount(tier, lens);
+                const total = listTotal - longFee;   // 支払う額（長尺割引後）
                 const lenLabel = secLabel(sec);
                 /* 「〜」を付けるのは人のときだけ。AI は額が決まっている */
                 const approx = !tier.narration && hasHuman();
@@ -534,6 +552,11 @@ const track = window.soTrack || (() => {});
                     ? `尺 ${lenLabel} × ${yen(tier.perSec)}（${tier.label}）`
                     : `尺 合計${lenLabel}（${lensText()}） × ${yen(tier.perSec)}（${tier.label}）`;
                 q('lenfee').textContent = yen(lenFee);
+                /* 長尺割引は 0 なら行ごと隠す。器が古いページでも落ちないよう、在る時だけ */
+                if (q('longfee')) {
+                    q('longfee').textContent = `−${yen(longFee)}`;
+                    q('longfee').parentElement.hidden = longFee === 0;
+                }
                 /* 1本なら加算が無いので行ごと隠す。¥0 の行を見せない */
                 q('cnt-dt').textContent = `追加の本数 ${n - 1}本 × ${yen(PRICE.perExtra)}（2本目以降）`;
                 q('cntfee').textContent = yen(cntFee);
@@ -545,14 +568,17 @@ const track = window.soTrack || (() => {});
                 q('lead-v').textContent = leadTime(sec, tier, narN, n);
                 const promo = q('promo');
                 if (promo) {
-                    promo.hidden = !promoOn();
-                    promo.innerHTML = `初回のご依頼は${PROMO.rate * 100}%引き <strong>${yen(promoPrice(total))}${approx ? '〜' : ''}</strong><span>（${PROMO.label}）</span>`;
+                    /* 長尺割引とは重ねない。安いほうを出し、長尺割引のほうが安ければ行ごと出さない */
+                    const first = Math.min(total, promoPrice(listTotal));
+                    promo.hidden = !promoOn() || first >= total;
+                    promo.innerHTML = `初回のご依頼は${PROMO.rate * 100}%引き <strong>${yen(first)}${approx ? '〜' : ''}</strong><span>（${PROMO.label}）</span>`;
                 }
                 settled(total);
 
                 /* 尺・本数は件名と内訳の両方に出るので、選んだ内容では繰り返さない。
                    mailto は URL 長にクライアント側の制限（Outlook で約2,048字）があり、
                    松・5分・6本のような端の組み合わせで超えるため */
+                const LONG_LINE = `・長尺割引：−${yen(longFee)}`;
                 summary = [
                     '料金シミュレーターからのご相談です。',
                     '',
@@ -570,6 +596,10 @@ const track = window.soTrack || (() => {});
                     /* 段の名前は上の「仕上げ」にあるので繰り返さない（9/29。制作費の行を足して mailto の上限に触ったため）。
                        秒単価は段で変わるので「× ¥N」は書かない（2026-10-13） */
                     `・尺 ${n === 1 ? lenLabel : `合計${lenLabel}`} × ${yen(tier.perSec)}：${yen(lenFee)}`,
+                    /* 長尺割引の行。6本ぜんぶ尺が違う松のような端の組み合わせでは、
+                       この1行で mailto の上限（約1,800字）を超えるので、そのときだけ外す
+                       （概算金額は割引後のまま。内訳は画面と見積書に出る） */
+                    ...(longFee > 0 ? [LONG_LINE] : []),
                     ...(!tier.narration && hasHuman() ? [`・ナレーション 人物1名：${yen(PRICE.narrationHuman)}〜`] : []),
                     /* 引きは1行にまとめる。松の人物ぶんと「なし」の本数ぶんを別の行にすると、
                        6本ぜんぶ「なし」のときに mailto の上限に触る。内訳は画面に出ている */
@@ -584,6 +614,12 @@ const track = window.soTrack || (() => {});
                 ].join('\r\n');
 
                 const subject = `動画制作のご相談（${tier.label}・合計${lenLabel}／${n}本）`;
+                const hrefOf = () => `mailto:${mailAddr}`
+                    + `?subject=${encodeURIComponent(subject)}`
+                    + `&body=${encodeURIComponent(summary)}`;
+                if (longFee > 0 && hrefOf().length >= 1800) {
+                    summary = summary.split('\r\n').filter((l) => l !== LONG_LINE).join('\r\n');
+                }
                 mailLink.href = `mailto:${mailAddr}`
                     + `?subject=${encodeURIComponent(subject)}`
                     + `&body=${encodeURIComponent(summary)}`;

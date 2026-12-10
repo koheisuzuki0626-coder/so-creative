@@ -45,9 +45,16 @@ BASEP = 120000
 PER = {'ume': 4000, 'take': 5400, 'matsu': 8000}
 
 
+# 長尺割引（2026-12-11・本人の決定）。60秒を超える動画は、1本ごとに
+# 60秒を超えた分の尺代を半額にする。表に載せるのは割引【後】の額だけ
+# （割引前を打ち消し線や「通常価格」として並べない）。tests/lib.mjs の longDiscount と同じ
+LONG_OVER, LONG_RATE = 60, 0.5
+LONG_NOTE = '60秒を超える動画は、1本ごとに60秒を超えた分の尺代を半額にしています（長尺割引）。'
+
+
 def list_price(t, sec):
-    """表に載せる「1本・ナレーションの増減なし」の値段"""
-    return BASEP + PER[t] * sec
+    """表に載せる「1本・ナレーションの増減なし」の値段（長尺割引後）"""
+    return BASEP + PER[t] * sec - int(max(0, sec - LONG_OVER) * PER[t] * LONG_RATE)
 LAB = {15: '15秒', 30: '30秒', 60: '60秒', 90: '90秒', 180: '3分', 264: '4分24秒'}
 
 
@@ -75,7 +82,7 @@ def price_table(secs, heads):
                 </table>
                 </div>
                 <p class="swipe-hint">横にスクロールすると、表の続きが見られます。</p>
-                {PRICE_NOTE}'''
+                {PRICE_NOTE.replace('込みの額です。</b>', '込みの額です。</b>' + LONG_NOTE) if max(secs) > LONG_OVER else PRICE_NOTE}'''
 
 
 def compare_table(rows):

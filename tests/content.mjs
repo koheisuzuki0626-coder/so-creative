@@ -1,7 +1,7 @@
 /* 文言と実装がズレていないか。
    同じことを複数箇所に書いているので、片方だけ直すと嘘になる。
    ここはその突き合わせ専用。 */
-import { check, report, open, BASE, PW, TIERS, LENGTHS, leadWeeks, FASTEST_WEEKS, RATE, PRICE, price, hours, listPrice, secFee } from './lib.mjs';
+import { check, report, open, BASE, PW, TIERS, LENGTHS, leadWeeks, FASTEST_WEEKS, RATE, PRICE, price, hours, listPrice, secFee, payModes, sameModes } from './lib.mjs';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -1157,7 +1157,9 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
          ② 合計の尺が長くなるほど差は縮まらない（逓減が効くため）
        ここを「一定」に戻さないこと。戻すと逓減を外したことになる */
     const floorGap = PRICE.base - PRICE.perExtra;
-    const gap = (t, sec) => listPrice(t, sec) * 2 - (listPrice(t, sec * 2) + PRICE.perExtra);
+    /* 2026-12-11：長尺割引は本ごとに効くので、2本は [sec, sec] として計算する
+       （1本 sec×2 秒の値段に perExtra を足す形だと、長い1本の割引が乗ってしまう） */
+    const gap = (t, sec) => listPrice(t, sec) * 2 - payModes(t, [sec, sec], sameModes(2, 'ai'));
     let bad = null, prev = null, nonMono = null;
     for (const t of TIERS) {
         prev = null;

@@ -73,11 +73,13 @@ export const TIERS = [
     { id: 'take',  label: '竹', perSec: 5400, hours: 1.22, narration: false },
     { id: 'matsu', label: '松', perSec: 8000, hours: 1.36, narration: true },
 ];
-/* 尺ぶんの料金。**本ごとではなく合計秒数**にかかる */
+/* 尺ぶんの料金（割引前）。**本ごとではなく合計秒数**にかかる。長尺割引は下の longDiscount で本ごとに引く */
 export const secFee = (t, sec) => t.perSec * sec;
 /* 表に載せる「1本・ナレーションの増減なし」の値段。
-   ジャンルページの料金表や index.html の表はこれ */
-export const listPrice = (t, sec) => PRICE.base + secFee(t, sec);
+   ジャンルページの料金表や index.html の表はこれ。
+   2026-12-11 から長尺割引【後】の額（60秒を超えた分の尺代は半額）。
+   割引前の額はサイトに出さないので、表の検査は全部これで見る */
+export const listPrice = (t, sec) => PRICE.base + secFee(t, sec) - longDiscount(t, [sec]);
 export const LENGTHS = [15, 30, 45, 60, 90, 120, 180, 300];
 /* 9/22 まで：「合計の尺」を「本数」で割る形だったので、1本が短くなりすぎないよう
    本数に上限を置いていた（countCap）。いまは本ごとに尺を選ぶので、
@@ -164,7 +166,34 @@ export const sameModes = (n, nar) => Array.from({ length: n }, () => nar);
    4引数を省いた検査が計算機の表示と食い違う */
 export const priceModes = (t, sec, modes) =>
     PRICE.base + secFee(t, sec) + PRICE.perExtra * (modes.length - 1) + narFee(t, modes);
-export const price = (t, sec, n, nar = 'ai') => priceModes(t, sec, sameModes(n, nar));
+/* ---- 長尺割引（2026-12-11・本人の決定） ----
+   60秒を超える動画は、【1本ごとに】60秒を超えた分の尺代を半額にする。
+     長尺割引 ＝ Σ max(0, その本の秒数 − 60) × 秒単価 × 0.5
+     支払う額 ＝ 式（上の priceModes）− 長尺割引
+   合計秒数では判定しない（30秒×4本＝合計120秒には付かない）。
+   60秒以下の本だけなら、支払う額は式のまま。
+   式（定価）そのものは変えていない。priceModes / hoursModes は式のまま。
+   ⚠️ サイトには【割引後の額】だけを出す。割引前を打ち消し線や「通常価格」として
+      並べない（二重価格表示に見えるため）。 */
+export const LONG = { over: 60, rate: 0.5 };
+export const longDiscount = (t, lens) =>
+    lens.reduce((a, l) => a + Math.max(0, l - LONG.over), 0) * t.perSec * LONG.rate;
+/* (合計秒数, 本数) から、計算機の pick() と同じ割り方の尺の配列を出す */
+export const lensOf = (sec, n = 1) => (n === 1 ? [sec] : splitSec(sec, n));
+const sumLens = (lens) => lens.reduce((a, b) => a + b, 0);
+/* 本ごとの尺 lens と、本ごとのナレーション modes から、支払う額 */
+export const payModes = (t, lens, modes) =>
+    priceModes(t, sumLens(lens), modes) - longDiscount(t, lens);
+/* 初回割引（assets/pricing.js の PROMO）。長尺割引とは重ねない。
+   20% は割引前の式にかけ、長尺割引後の額と比べて安いほう */
+export const PROMO_RATE = 0.2;
+export const promoPay = (t, lens, modes) =>
+    Math.min(payModes(t, lens, modes), Math.round(priceModes(t, sumLens(lens), modes) * (1 - PROMO_RATE)));
+/* 式の額（割引前）。採算（時間単価の下限）の検査はこちらで見る */
+export const basePrice = (t, sec, n, nar = 'ai') => priceModes(t, sec, sameModes(n, nar));
+/* 支払う額。sec 秒を n 本に、計算機の pick() と同じ割り方で割ったもの。
+   長尺割引は本ごとに効くので、割り方が違えば額も違う（30秒×4本 と 120秒×1本） */
+export const price = (t, sec, n, nar = 'ai') => payModes(t, lensOf(sec, n), sameModes(n, nar));
 /* 工数モデル（2026-09-16 に実測へ合わせた）。
      工数 = 3.0h + 0.15h × 倍率 × 秒数 + 1.5h × (本数−1) + 1.0h × ナレーション本数
    実測（下の MEASURED）に、実案件の打合せ・素材待ち・要件の揺れぶんとして
@@ -270,7 +299,8 @@ export async function open(pw, { width = 1280, height = 900, mobile = false, pag
 /* 9/22 から、尺は本ごとに選ぶ形になった（合計の尺を本数で割る形ではない）。
    pick(sec, n) の意味は前と同じ「合計 sec 秒を n 本」なので、
    選択肢の尺だけで合計 sec になる組み合わせをここで探して入れる。
-   料金は合計秒数と本数だけで決まるので、どの割り方でも金額は同じ */
+   2026-12-11 から長尺割引が本ごとに効くので、割り方で金額が変わる。
+   期待値の price(t, sec, n) は lensOf() で同じ割り方を使っている */
 export function splitSec(sec, n) {
     const memo = new Map();
     const go = (left, k) => {

@@ -1,7 +1,9 @@
 /* 料金シミュレーター。
    「お客様にどの組み合わせを選ばせても採算が崩れない」ことの担保がここ。
    金額・工数のどれかを動かしたら必ずこれを通すこと。 */
-import { check, report, PW, open, pick, setLens, splitSec, setNar, setNarAll, narOf, matsuToNone, priceModes, hoursModes, leadDays, narFee, reachableNar, reachable, maxPieces, PRICE, HOURS, TIERS, LENGTHS, price, hours, leadWeeks, RATE, MEASURED, REVISION_HOURS, CREDITS_PER_SEC, secFee, listPrice } from './lib.mjs';
+import { check, report, PW, open, pick, setLens, splitSec, setNar, setNarAll, narOf, matsuToNone, priceModes, hoursModes, leadDays, narFee, reachableNar, reachable, maxPieces, PRICE, HOURS, TIERS, LENGTHS, price, hours, leadWeeks, RATE, MEASURED, REVISION_HOURS, CREDITS_PER_SEC, secFee, listPrice,
+    basePrice, payModes, promoPay, longDiscount, LONG, sameModes } from './lib.mjs';
+import { readdirSync } from 'node:fs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
@@ -143,7 +145,8 @@ check('松でナレーションを使わないとさらに引かれる',
     const bad = [];
     for (const { sec, n } of reachable()) {
         for (const nar of ['human', 'ai', 'none']) {
-            const r = price(TIERS[2], sec, n, nar) / hours(TIERS[2], sec, n, nar);
+            /* 採算は式（割引前）で見る。長尺割引後の下限は「長尺割引」の節で別に見る */
+            const r = basePrice(TIERS[2], sec, n, nar) / hours(TIERS[2], sec, n, nar);
             if (r < RATE * 0.95) bad.push(`${sec}秒×${n}本/${nar}: ¥${Math.round(r)}`);
         }
     }
@@ -180,7 +183,8 @@ for (const t of TIERS) {
                 const want = price(t, sec, n, nar);
                 const c = `${t.label}${sec}秒×${n}本/${nar}`;
                 if (shown !== want) wrong.push(`${c}: ${shown}≠${want}`);
-                rates.push({ c, nar, rate: shown / hours(t, sec, n, nar) });
+                /* 時間単価は式（長尺割引前）の額で見る。割引後の下限は「長尺割引」の節で見る */
+                rates.push({ c, nar, rate: basePrice(t, sec, n, nar) / hours(t, sec, n, nar) });
             }
             if (!t.narration) await setNarAll(page, 'ai');
         }
@@ -417,19 +421,19 @@ check('短い尺でも松が選べる',
 check('長い尺でも梅が選べる', (await pick(page, 'ume', 300, 1)) === price(TIERS[0], 300, 1));
 
 /* ---- 本ごとに尺を変える（9/22） ----
-   料金は合計秒数と本数だけで決まるので、割り方が変わっても金額は動かない。
-   変わるのは「何を何秒で作るか」が内訳とメールに出るかどうか */
+   2026-12-11 から長尺割引が本ごとに効くので、金額は「本ごとの尺の組み合わせ」で決まる
+   （並べ方は関係ない）。合計が同じでも割り方が違えば額は違う（下の「長尺割引」の節） */
 {
     await page.locator('#calc-tier .calc-opt[data-tier="ume"]').click();
     await setNarAll(page, 'ai');
     await setLens(page, [30, 90, 15]);
     await page.waitForTimeout(60);
     const shown = Number((await page.locator('#calc-total').innerText()).replace(/[^\d]/g, ''));
-    check('尺がばらばらでも合計で計算する', shown === price(TIERS[0], 30 + 90 + 15, 3, 'ai'), String(shown));
+    check('尺がばらばらでも本ごとの尺で計算する', shown === payModes(TIERS[0], [30, 90, 15], sameModes(3, 'ai')), String(shown));
     check('内訳に本ごとの尺が出る',
         /合計2分15秒（30秒×1本、90秒×1本、15秒×1本）/.test(await page.locator('#calc-len-dt').innerText()),
         await page.locator('#calc-len-dt').innerText());
-    check('割り方が違っても同じ合計なら同じ額', shown === await pick(page, 'ume', 135, 3));
+    check('同じ尺の組み合わせなら並べ方が違っても同じ額', shown === await pick(page, 'ume', 135, 3));
     await setLens(page, [45, 45, 45]);
     await page.waitForTimeout(60);
     check('同じ尺が続くところはまとめて書く',
@@ -590,7 +594,7 @@ for (const [t, sec, n] of [['ume', 30, 1], ['take', 90, 2], ['matsu', 180, 3]]) 
     await pick(page, t, sec, n);
     await page.waitForTimeout(80);
     const num = async (id) => Number((await page.locator(`#calc-${id}`).innerText()).replace(/[^\d]/g, '')) * ((await page.locator(`#calc-${id}`).innerText()).includes('−') ? -1 : 1);
-    const parts = await Promise.all(['base', 'cntfee', 'lenfee', 'narfee'].map(num));
+    const parts = await Promise.all(['base', 'cntfee', 'lenfee', 'narfee', 'longfee'].map(num));
     const total = await num('total');
     check(`内訳を足すと合計になる（${t} ${sec}秒×${n}本）`, parts.reduce((a, b) => a + b, 0) === total, `${parts.join('+')} / ${total}`);
     check(`企画・構成費は本数によらず1回（${t} ${n}本）`, parts[0] === PRICE.base, String(parts[0]));
@@ -647,11 +651,14 @@ check('最長の組み合わせでも mailto が収まる', over.length === 0,
     JSON.stringify(mailLens.sort((a, b) => b.len - a.len).slice(0, 3)));
 
 /* 2026-11-23：初回のご依頼は20%引き（期限は 11-30 に未定へ変更）。定価の表示は変えず、
-   合計の下に割引後の額を1行添える。期限を過ぎたら行ごと消える */
+   合計の下に割引後の額を1行添える。期限を過ぎたら行ごと消える。
+   2026-12-11：長尺割引とは重ねない。初回の額 ＝ min(式−長尺割引, round(式×0.8))。
+   その額が長尺割引後の合計より安い時だけ行を出す */
 /* 2026-11-30：期限は未定（PROMO.until = null）。決めたら下の null を同じ日付にする */
 const PROMO_UNTIL = null;
 const promoOn = !PROMO_UNTIL || Date.now() <= new Date(`${PROMO_UNTIL}T23:59:59+09:00`).getTime();
-for (const [t, sec, n, nar] of [['ume', 15, 1, 'ai'], ['take', 120, 1, 'ai'], ['matsu', 60, 3, 'none']]) {
+for (const [t, sec, n, nar] of [['ume', 15, 1, 'ai'], ['take', 120, 1, 'ai'], ['matsu', 60, 3, 'none'],
+    ['take', 90, 1, 'ai'], ['ume', 300, 1, 'none'], ['matsu', 90, 2, 'human']]) {
     const ti = TIERS.find((x) => x.id === t);
     await page.locator(`#calc-tier .calc-opt[data-tier="${t}"]`).click();
     await page.locator(`#calc-cnt .calc-opt[data-count="${n}"]`).click();
@@ -660,14 +667,147 @@ for (const [t, sec, n, nar] of [['ume', 15, 1, 'ai'], ['take', 120, 1, 'ai'], ['
     await page.waitForTimeout(40);
     const total = Number((await page.locator('#calc-total').innerText()).replace(/[^\d]/g, ''));
     const promo = page.locator('#calc-promo');
-    if (promoOn) {
+    const lens = Array(n).fill(sec), modes = sameModes(n, nar);
+    check(`合計が長尺割引後の額（${ti.label}${sec}秒×${n}本）`, total === payModes(ti, lens, modes), `${total}`);
+    const first = promoPay(ti, lens, modes);
+    if (promoOn && first < total) {
         const shown = Number((await promo.locator('strong').innerText()).replace(/[^\d]/g, ''));
-        check(`初回割引の行が定価の80%（${ti.label}${sec}秒×${n}本）`,
-            shown === Math.round(total * 0.8) && await promo.isVisible(),
-            `定価 ${total} / 表示 ${shown}`);
+        check(`初回割引の行が min(長尺割引後, 割引前の80%)（${ti.label}${sec}秒×${n}本）`,
+            shown === first && await promo.isVisible(),
+            `合計 ${total} / 表示 ${shown} / 期待 ${first}`);
+    } else if (promoOn) {
+        check(`長尺割引のほうが安い時は初回割引の行を出さない（${ti.label}${sec}秒×${n}本）`,
+            !(await promo.isVisible()), `合計 ${total} / 初回 ${first}`);
     } else {
         check(`期限後は初回割引の行が出ない（${ti.label}${sec}秒×${n}本）`, !(await promo.isVisible()));
     }
+}
+
+/* ---- 長尺割引（2026-12-11・本人の決定） ----
+   60秒を超える動画は、【1本ごとに】60秒を超えた分の尺代を半額にする。
+   支払う額 ＝ 式 − Σ max(0, その本の秒数 − 60) × 秒単価 × 0.5 */
+{
+    const yen = (n) => `¥${n.toLocaleString('ja-JP')}`;
+    /* 本人と決めた例（1本） */
+    const EX = [['take', 90, 606000, 525000], ['take', 120, 768000, 606000], ['take', 180, 1092000, 768000],
+        ['ume', 180, 840000, 600000], ['matsu', 180, 1560000, 1080000]];
+    for (const [id, sec, full, pay] of EX) {
+        const t = TIERS.find((x) => x.id === id);
+        const nar = t.narration ? 'human' : 'ai';
+        check(`長尺割引の例 ${t.label}${sec}秒 ${yen(full)}→${yen(pay)}`,
+            basePrice(t, sec, 1, nar) === full && price(t, sec, 1, nar) === pay && listPrice(t, sec) === pay,
+            `${basePrice(t, sec, 1, nar)}→${price(t, sec, 1, nar)}`);
+    }
+    /* すべての尺の組み合わせ（1〜6本・各本 LENGTHS・並べ方は区別しない） */
+    const combos = [];
+    const rec = (start, arr) => {
+        if (arr.length) combos.push(arr.slice());
+        if (arr.length === 6) return;
+        for (let i = start; i < LENGTHS.length; i += 1) { arr.push(LENGTHS[i]); rec(i, arr); arr.pop(); }
+    };
+    rec(0, []);
+    const NARS = ['none', 'ai', 'human'];
+    const sum = (a) => a.reduce((x, y) => x + y, 0);
+    /* 60秒以下の本だけなら、式のまま（今までと同じ額） */
+    const shortBad = [];
+    for (const t of TIERS) for (const lens of combos.filter((c) => c.every((l) => l <= LONG.over))) {
+        for (const nar of NARS) {
+            const modes = sameModes(lens.length, nar);
+            if (payModes(t, lens, modes) !== priceModes(t, sum(lens), modes)) shortBad.push(`${t.label} ${lens}`);
+        }
+    }
+    check('60秒以下の本だけなら長尺割引は付かない（額は今までどおり）', shortBad.length === 0, shortBad.slice(0, 3).join(' / '));
+    /* 1本ごとに判定する。合計120秒でも 30秒×4本 には付かない */
+    check('30秒×4本（合計120秒）には長尺割引が付かない',
+        TIERS.every((t) => longDiscount(t, [30, 30, 30, 30]) === 0
+            && payModes(t, [30, 30, 30, 30], sameModes(4, 'ai')) === priceModes(t, 120, sameModes(4, 'ai'))));
+    check('120秒×1本には付く（60秒を超えた60秒ぶんの尺代の半額）',
+        TIERS.every((t) => longDiscount(t, [120]) === 60 * t.perSec / 2));
+    check('90秒×2本は本ごとに30秒ずつ（合計180秒で判定しない）',
+        TIERS.every((t) => longDiscount(t, [90, 90]) === 60 * t.perSec / 2));
+    /* 尺を伸ばして値段が下がらないこと。1秒刻み（1本）と、選べる尺の1段（どの本でも） */
+    const monoBad = [];
+    for (const t of TIERS) for (const nar of NARS) {
+        for (let s = 15; s < 300; s += 1) {
+            const a = [s], b = [s + 1], m = [nar];
+            if (payModes(t, b, m) < payModes(t, a, m)) monoBad.push(`${t.label}${s}秒→${s + 1}秒/${nar}`);
+            if (promoPay(t, b, m) < promoPay(t, a, m)) monoBad.push(`初回 ${t.label}${s}秒→${s + 1}秒/${nar}`);
+        }
+        for (const lens of combos) {
+            const modes = sameModes(lens.length, nar);
+            for (let i = 0; i < lens.length; i += 1) {
+                const k = LENGTHS.indexOf(lens[i]);
+                if (k === LENGTHS.length - 1) continue;
+                const up = lens.slice(); up[i] = LENGTHS[k + 1];
+                if (payModes(t, up, modes) < payModes(t, lens, modes)) monoBad.push(`${t.label} ${lens}→${up}/${nar}`);
+                if (promoPay(t, up, modes) < promoPay(t, lens, modes)) monoBad.push(`初回 ${t.label} ${lens}→${up}/${nar}`);
+            }
+        }
+    }
+    check('尺を伸ばして値段が下がらない（1秒刻み・1段ずつ・初回の額も）', monoBad.length === 0, monoBad.slice(0, 3).join(' / '));
+    /* 初回の額は、長尺割引後の額より高くならない（重ねないが、損もさせない） */
+    check('初回の額は長尺割引後の額を超えない',
+        TIERS.every((t) => combos.every((lens) => promoPay(t, lens, sameModes(lens.length, 'ai')) <= payModes(t, lens, sameModes(lens.length, 'ai')))));
+    /* 長尺割引後の時間単価。式（割引前）の下限 ¥20,000/h の95% は長い尺で割る（本人承知の上での値下げ）。
+       初回割引で既に受け入れている線（下限の80%）を割らないことを見る。
+       実測（2026-12-11）：最低 ¥16,720/h（梅・5分×6本・ナレーションなし） */
+    let lo = { r: Infinity, k: '' };
+    for (const t of TIERS) for (const lens of combos) for (const nar of NARS) {
+        const modes = sameModes(lens.length, nar);
+        const h = hoursModes(t, sum(lens), modes);
+        for (const [what, v] of [['', payModes(t, lens, modes)], ['初回 ', promoPay(t, lens, modes)]]) {
+            if (v / h < lo.r) lo = { r: v / h, k: `${what}${t.label} ${lens.join('/')}秒/${nar}` };
+        }
+    }
+    check('長尺割引後・初回の額でも時間単価が下限の80%を割らない', lo.r >= RATE * 0.8,
+        `最低 ${lo.k} ¥${Math.round(lo.r)}/h（目標比 ${(lo.r / RATE * 100).toFixed(1)}%）`);
+
+    /* 計算機の表示 */
+    const totalOf = async () => Number((await page.locator('#calc-total').innerText()).replace(/[^\d]/g, ''));
+    await page.locator('#calc-tier .calc-opt[data-tier="take"]').click();
+    await setLens(page, [30, 30, 30, 30]);
+    await setNarAll(page, 'ai');
+    await page.waitForTimeout(60);
+    check('計算機：30秒×4本には長尺割引の行が出ない',
+        (await totalOf()) === priceModes(TIERS[1], 120, sameModes(4, 'ai'))
+        && !(await page.locator('#calc-longfee').isVisible()), String(await totalOf()));
+    await setLens(page, [120]);
+    await page.waitForTimeout(60);
+    const disc = longDiscount(TIERS[1], [120]);
+    check('計算機：120秒×1本は長尺割引後の額で、内訳に −¥ が1行出る',
+        (await totalOf()) === payModes(TIERS[1], [120], ['ai'])
+        && (await page.locator('#calc-longfee').isVisible())
+        && (await page.locator('#calc-longfee').innerText()) === `−${yen(disc)}`
+        && /長尺割引（60秒を超えた分の尺代を半額）/.test(await page.locator('#calc-long-dt').innerText()),
+        `${await totalOf()} / ${await page.locator('#calc-longfee').innerText()}`);
+    const lbody = new URLSearchParams((await page.locator('#calc-mail').getAttribute('href')).split('?')[1]).get('body') || '';
+    check('メール本文にも長尺割引の行が入り、概算金額は割引後',
+        lbody.includes(`・長尺割引：−${yen(disc)}`)
+        && lbody.includes(`・概算金額：${yen(payModes(TIERS[1], [120], ['ai']))}（税込）`));
+    /* 割引前の額を打ち消し線・「通常価格」として並べない（二重価格表示に見えるため） */
+    const strikeOnPage = await page.evaluate(() => [...document.querySelectorAll('body *')]
+        .filter((e) => getComputedStyle(e).textDecorationLine.includes('line-through') && e.textContent.trim())
+        .map((e) => e.textContent.trim().slice(0, 20)));
+    check('料金ページに打ち消し線の額が無い', strikeOnPage.length === 0, strikeOnPage.join(' / '));
+    check('料金ページに「通常価格」「定価」が出ていない', !/通常価格|定価/.test(await page.locator('body').innerText()));
+    const htmls = readdirSync(ROOT).filter((f) => f.endsWith('.html'));
+    const css = readdirSync(`${ROOT}/assets`).filter((f) => f.endsWith('.css'));
+    const strikeSrc = [
+        ...htmls.filter((f) => /<(del|s|strike)[\s>]|line-through|通常価格/.test(
+            readFileSync(`${ROOT}/${f}`, 'utf8').replace(/<!--[\s\S]*?-->/g, ''))),
+        ...css.filter((f) => /line-through/.test(readFileSync(`${ROOT}/assets/${f}`, 'utf8'))),
+    ];
+    check('どのページにも打ち消し線・「通常価格」の書き方が無い', strikeSrc.length === 0, strikeSrc.join(','));
+    /* サイトの文章に長尺割引の説明がある */
+    const ph = readFileSync(`${ROOT}/pricing.html`, 'utf8');
+    check('料金ページに長尺割引の説明がある',
+        ph.includes('60秒を超える動画は、1本ごとに60秒を超えた分の尺代を半額にしています（長尺割引）')
+        && /30秒を4本つくる場合には付きません/.test(ph));
+    check('初回割引の告知が長尺割引と重ねない書き方になっている',
+        /60秒以下の動画なら表の金額から20%引き/.test(ph) && /安いほうを適用します（重ねられません）/.test(ph)
+        && !/何本・何秒でも合計から20%/.test(ph));
+    check('「ひとつの式だけで決まります」が残っていない',
+        htmls.every((f) => !/ひとつの式だけで決まります/.test(readFileSync(`${ROOT}/${f}`, 'utf8'))));
 }
 
 check('JS エラーなし', page.__errors.length === 0, JSON.stringify(page.__errors));
