@@ -4268,7 +4268,9 @@ def run():
         else:
             nar_fee = 70000 if has_human else 0
         nar_fee -= 25000 * (count if nar == "none" else 0)
-        return 120000 + body + 80000 * (count - 1) + nar_fee
+        # 2026-12-11：長尺割引。1本ごとに60秒を超えた分の尺代を半額（合計秒数では判定しない）
+        long_off = max(0, sec - 60) * per // 2 * count
+        return 120000 + body + 80000 * (count - 1) + nar_fee - long_off
 
     _ng = []
     for _tier in ("梅", "竹", "松"):
@@ -4289,6 +4291,34 @@ def run():
     check("梅15秒・なし＝155,000", _md.calc("梅", 15, 1, "none")[1], 155000)
     # 2026-12-01：インタビュー撮影は1日 ¥120,000。サイトの表記と同じ額
     check("撮影1日＝¥120,000（サイトと同じ）", _md.SHOOT_DAY, 120000)
+    # 2026-12-11：長尺割引（1本ごとに60秒を超えた分の尺代を半額・初回20%とは重ねず安いほう）
+    check("長尺割引：竹90秒＝525,000", _md.calc("竹", 90, 1, "ai")[1], 525000)
+    check("長尺割引：竹2分＝606,000", _md.calc("竹", 120, 1, "ai")[1], 606000)
+    check("長尺割引：竹3分＝768,000", _md.calc("竹", 180, 1, "ai")[1], 768000)
+    check("長尺割引：松3分・人物＝1,080,000", _md.calc("松", 180, 1, "human")[1], 1080000)
+    check("長尺割引は1本ごと（30秒×4本には付かない）＝1,008,000",
+          _md.calc("竹", 30, 4, "ai")[1], 1008000)
+    check("60秒以下は長尺割引の行が出ない",
+          any(r[0] == "長尺割引" for r in _md.calc("竹", 60, 1, "ai")[0]), False)
+    check("初回と長尺割引は重ねない（竹2分の初回＝606,000＝長尺割引のほう）",
+          _md.calc("竹", 120, 1, "ai", first=True)[1], 606000)
+    check("初回のほうが安ければ初回だけ（竹90秒の初回＝484,800）",
+          _md.calc("竹", 90, 1, "ai", first=True)[1], 484800)
+    check("撮影ありの初回は20%のほうが安い（竹2分＋撮影1日＝710,400）",
+          _md.calc("竹", 120, 1, "ai", first=True, shoot_days=1)[1], 710400)
+    _mono = []
+    for _tier in ("梅", "竹", "松"):
+        for _first in (False, True):
+            for _shoot in (0, 1):
+                _prev = 0
+                for _sec in range(15, 301):
+                    _v = _md.calc(_tier, _sec, 1, "ai", first=_first, shoot_days=_shoot)[1]
+                    if _v < _prev:
+                        _mono.append(f"{_tier}{_sec}秒/初回{_first}/撮影{_shoot}")
+                    _prev = _v
+    check("尺を1秒伸ばして値段が下がることはない（長尺割引・初回・撮影の全組み合わせ）", _mono[:3], [])
+    check("ボットの値段の説明に長尺割引がある",
+          "長尺割引" in bot.MY_PRICING_NOTE and "重ねず" in bot.MY_PRICING_NOTE, True)
     check("竹60秒・AI＋撮影1日＝564,000", _md.calc("竹", 60, 1, "ai", shoot_days=1)[1], 564000)
     check("初回20%引きは撮影費にもかかる（竹60秒・AI＋撮影1日→451,200）",
           _md.calc("竹", 60, 1, "ai", first=True, shoot_days=1)[1], 451200)
@@ -4314,18 +4344,22 @@ def run():
     check("梅30秒×3本・AI＝640,000", _md.calc("梅", 30, 3, "ai")[1], 640000)
     # 初回のご依頼の値引き（2026-11-23・本人の決定）。サイトの assets/pricing.js の
     # PROMO と同じく、定価の合計から20%。付けた時だけ最後の1行に入る。
-    check("初回割引：竹120秒・AI＝614,400（768,000の8割）",
-          _md.calc("竹", 120, 1, "ai", first=True)[1], 614400)
+    # 2026-12-11：長尺割引が入ったので、竹120秒の初回は 614,400（定価768,000の8割）ではなく
+    # 長尺割引の 606,000 のほうが安い。60秒以下は従来どおり8割
+    check("初回割引：竹60秒・AI＝355,200（444,000の8割）",
+          _md.calc("竹", 60, 1, "ai", first=True)[1], 355200)
     _ngF = []
     for _tier in ("梅", "竹", "松"):
         for _sec in (15, 60, 300):
             for _cnt in (1, 3):
                 for _nar in ("ai", "human", "none"):
                     _rows, _tot = _md.calc(_tier, _sec, _cnt, _nar, first=True)
-                    if (_tot != round(_site_price(_tier, _sec, _cnt, _nar) * 0.8)
+                    _after = _site_price(_tier, _sec, _cnt, _nar)          # 長尺割引の後
+                    _list = _after + max(0, _sec - 60) * {"梅": 4000, "竹": 5400, "松": 8000}[_tier] // 2 * _cnt
+                    if (_tot != min(_after, round(_list * 0.8))
                             or _rows[-1][0] != "初回のご依頼の値引き"):
                         _ngF.append(f"{_tier}{_sec}秒x{_cnt}本/{_nar}")
-    check("初回割引は全組み合わせで定価の8割・最後の行", _ngF[:3], [])
+    check("初回割引は全組み合わせで定価の8割と長尺割引の安いほう・最後の行", _ngF[:3], [])
     check("付けなければ割引の行は出ない",
           any(r[0] == "初回のご依頼の値引き" for r in _md.calc("竹", 60, 1, "ai")[0]), False)
     # 2026-11-30：期限は未定（FIRST_UNTIL = None）。行に日付を出さない

@@ -67,6 +67,14 @@ REVISIONS = {"梅": 2, "竹": 3, "松": 3}
 #   --first を付けた時だけ行が入る（付け忘れても定価のまま＝高く出る側に倒れる）。
 FIRST_RATE = 0.2
 FIRST_UNTIL = None
+# 長尺割引（2026-12-11・本人の決定）。サイトの assets/pricing.js と同じ。
+#   1本ごとに、LONG_FROM 秒を超えた分の尺代を半額。初回の値引きとは重ねない（安いほう）。
+LONG_FROM = 60
+
+
+def long_discount(tier, sec, count=1):
+    """1本 sec 秒を count 本のときの長尺割引の額（正の数）。"""
+    return max(0, sec - LONG_FROM) * PER_SEC[tier] // 2 * count
 # 人数は主な登場人物だけ数える（背景の人は数えない・2026-12-08）。松は仕上げも作り込む。
 TIER_NOTE = {"梅": "梅（標準）／主な登場人物は1人まで",
              "竹": "竹（上）／主な登場人物は2人まで",
@@ -147,6 +155,15 @@ def calc(tier, sec, count, nar, first=False, shoot_days=0):
     len_fee = PER_SEC[tier] * total_sec
     rows.append(("尺", f"{head} × ¥{yen(PER_SEC[tier])}（{tier}）", len_fee))
     total += len_fee
+    # 長尺割引（2026-12-11・本人の決定）：1本ごとに、60秒を超えた分の尺代を半額。
+    # 合計秒数では判定しない（30秒×4本には付かない）。式（定価）はそのまま、行で引く。
+    long_off = long_discount(tier, sec, count)
+    long_row = None
+    if long_off:
+        over = sec - LONG_FROM
+        long_row = ("長尺割引",
+                    f"1本ごとに{LONG_FROM}秒を超えた分の尺代を半額（{over}秒 × ¥{yen(PER_SEC[tier] // 2)}"
+                    + (f" × {count}本）" if count > 1 else "）"), -long_off)
     # ナレーション調整。サイトの計算機（assets/pricing.js の narFee）と同じ形にする。
     # 「段による手配ぶん」と「入れない本のぶん」は別勘定で、両方乗ることがある。
     if tier == "松":
@@ -169,13 +186,21 @@ def calc(tier, sec, count, nar, first=False, shoot_days=0):
         fee = SHOOT_DAY * shoot_days
         rows.append(("撮影（インタビュー）", f"{shoot_days}日 × ¥{yen(SHOOT_DAY)}（機材費込み）", fee))
         total += fee
-    if first:
-        off = -round(total * FIRST_RATE)
+    # 初回の20%は長尺割引の前の合計にかけ、長尺割引とは重ねない。安いほうを1つだけ使う。
+    first_off = round(total * FIRST_RATE) if first else 0
+    until = (f"（{FIRST_UNTIL.year}年{FIRST_UNTIL.month}月末までのご依頼）" if FIRST_UNTIL else "")
+    if first and first_off > long_off:
         rows.append(("初回のご依頼の値引き",
-                     f"合計から{round(FIRST_RATE * 100)}%"
-                     + (f"（{FIRST_UNTIL.year}年{FIRST_UNTIL.month}月末までのご依頼）" if FIRST_UNTIL else ""),
-                     off))
-        total += off
+                     f"合計から{round(FIRST_RATE * 100)}%" + until
+                     + ("（長尺割引より安くなるため、こちらを適用。重ねられません）" if long_off else ""),
+                     -first_off))
+        total -= first_off
+    elif long_row:
+        rows.append(long_row)
+        total -= long_off
+        if first:
+            rows.append(("初回のご依頼の値引き",
+                         "長尺割引のほうが安くなるため、長尺割引を適用（重ねられません）", 0))
     return rows, total
 
 
