@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>パシャ経費 UI</title>
+<!-- 展示会ループ「パシャ経費」（架空）の画面・テロップ・名乗り。?s=<画面名> で1枚ずつ描く。
+     画面の文字はすべてここで描く（AIに書かせない）。店名・人名・駅名・金額は全部架空。 -->
+<style>
+:root{
+  --brand:#0B9C8F; --brand-d:#07766C; --brand-l:#E3F4F1;
+  --ink:#1F2A2E; --sub:#66737A; --line:#E3E7E9; --bg:#F6F3EE;
+  --warn:#F2B705; --warn-l:#FFF6D6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden}
+body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;color:var(--ink);background:var(--bg);
+     -webkit-font-smoothing:antialiased;font-feature-settings:"palt"}
+body.clear{background:transparent}
+.scr{display:none;position:absolute;inset:0}
+.scr.on{display:block}
+.blob{position:absolute;border-radius:50%;filter:blur(20px)}
+/* 画面の土台：やわらかい紙色＋ブランド色のごく淡い光（UIパネルは画面いっぱいの平面。モニターの中には入れない） */
+.stage{position:absolute;inset:0;background:
+  radial-gradient(1200px 700px at 78% 20%, rgba(11,156,143,.10), transparent 70%),
+  radial-gradient(900px 600px at 10% 90%, rgba(242,183,5,.06), transparent 70%), var(--bg)}
+/* スマホの形の平面パネル */
+.phone{position:absolute;width:470px;height:900px;border-radius:56px;background:#fff;
+  box-shadow:0 40px 80px rgba(31,42,46,.16),0 0 0 12px #fff,0 0 0 13px #DCE1E3;overflow:hidden}
+.phone .bar{height:120px;background:var(--brand);color:#fff;display:flex;align-items:flex-end;
+  padding:0 36px 24px;font-size:30px;font-weight:700;letter-spacing:.04em}
+.phone .bar small{font-size:20px;font-weight:500;opacity:.85;margin-left:auto}
+.phone .body{padding:30px 32px}
+.lbl{font-size:20px;color:var(--sub);margin-bottom:8px}
+.fld{border:2px solid var(--line);border-radius:16px;padding:16px 20px;font-size:32px;font-weight:600;margin-bottom:22px;
+  display:flex;align-items:center}
+.fld.hit{border-color:var(--brand);background:var(--brand-l)}
+.fld .tag{margin-left:auto;font-size:18px;color:var(--brand-d);font-weight:700}
+.btn{height:96px;border-radius:48px;background:var(--brand);color:#fff;font-size:32px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;letter-spacing:.08em}
+.btn.ghost{background:#fff;color:var(--brand-d);border:2px solid var(--brand)}
+/* 架空のレシート（紙） */
+.receipt{position:absolute;width:420px;background:#FFFEFB;padding:44px 40px 56px;
+  box-shadow:0 30px 60px rgba(31,42,46,.14);font-family:"Hiragino Kaku Gothic ProN",monospace;
+  clip-path:polygon(0 0,100% 0,100% 97%,95% 100%,90% 97%,85% 100%,80% 97%,75% 100%,70% 97%,65% 100%,60% 97%,55% 100%,50% 97%,45% 100%,40% 97%,35% 100%,30% 97%,25% 100%,20% 97%,15% 100%,10% 97%,5% 100%,0 97%)}
+.receipt h3{text-align:center;font-size:34px;letter-spacing:.2em;margin-bottom:6px}
+.receipt .c{text-align:center;font-size:18px;color:#555;margin-bottom:26px}
+.receipt .r{display:flex;font-size:22px;margin:10px 0}
+.receipt .r b{margin-left:auto;font-weight:500}
+.receipt hr{border:none;border-top:2px dashed #bbb;margin:18px 0}
+.receipt .t{font-size:30px;font-weight:700}
+/* 読み取り枠 */
+.scan{position:absolute;border:4px solid var(--brand);border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,0)}
+.arrow{position:absolute;font-size:80px;color:var(--brand);font-weight:300}
+/* 一覧 */
+.row{display:flex;align-items:center;padding:20px 4px;border-bottom:2px solid var(--line);font-size:26px}
+.row .ic{width:64px;height:64px;border-radius:14px;background:#EEF1F2;margin-right:18px;flex:none;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--sub)}
+.row .nm{line-height:1.3}
+.row .nm small{display:block;font-size:18px;color:var(--sub)}
+.row .yen{margin-left:auto;font-weight:700}
+.row.warn{background:var(--warn-l);border-radius:14px;border-bottom-color:transparent}
+.badge{display:inline-block;font-size:18px;font-weight:700;padding:4px 12px;border-radius:20px;margin-left:10px;vertical-align:2px}
+.badge.w{background:var(--warn);color:#3A2C00}
+.badge.ok{background:var(--brand-l);color:var(--brand-d)}
+/* PC パネル */
+.pc{position:absolute;left:210px;top:110px;width:1500px;height:760px;background:#fff;border-radius:28px;
+  box-shadow:0 40px 90px rgba(31,42,46,.16);overflow:hidden}
+.pc .top{height:84px;display:flex;align-items:center;padding:0 40px;border-bottom:2px solid var(--line);font-size:26px;font-weight:700}
+.pc .top .lg{color:var(--brand-d);display:flex;align-items:center;gap:12px}
+.pc .top .nav{margin-left:60px;display:flex;gap:44px;font-size:22px;font-weight:500;color:var(--sub)}
+.pc .top .nav .on{color:var(--ink);font-weight:700;border-bottom:4px solid var(--brand);padding-bottom:22px;margin-bottom:-26px}
+.pc .main{padding:40px 56px}
+.mark{width:40px;height:40px;border-radius:50%;background:var(--brand);position:relative;flex:none}
+.mark::after{content:"";position:absolute;inset:11px;border-radius:50%;border:4px solid #fff}
+/* アイコン */
+.ico{width:240px;height:240px;border-radius:48px;background:#fff;box-shadow:0 24px 50px rgba(31,42,46,.12);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:34px;font-weight:700}
+.ico svg{width:96px;height:96px;stroke:var(--brand);fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- テロップ（透過）：左下固定・帯付き ---- */
+.telop{position:absolute;left:96px;bottom:92px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.telop .ch{background:var(--brand);color:#fff;font-size:28px;font-weight:700;padding:8px 22px;letter-spacing:.08em;border-radius:6px}
+.telop .tx{background:rgba(20,28,31,.78);color:#fff;font-size:56px;font-weight:700;padding:18px 34px 20px;letter-spacing:.04em;border-radius:8px;
+  border-left:10px solid var(--brand)}
+/* 右上の製品名（透過） */
+.corner{position:absolute;right:72px;top:56px;display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.88);
+  padding:12px 24px 12px 16px;border-radius:40px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.corner b{font-size:30px;color:var(--brand-d);letter-spacing:.04em}
+.corner span{font-size:20px;color:var(--sub)}
+/* 名乗りカード（透過・中央） */
+.title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.35)}
+.title .nm{display:flex;align-items:center;gap:30px;font-size:150px;font-weight:800;letter-spacing:.06em}
+.title .nm .mark{width:130px;height:130px;box-shadow:0 0 60px rgba(11,156,143,.6)}
+.title .nm .mark::after{inset:34px;border-width:12px}
+.title .one{font-size:62px;font-weight:700;letter-spacing:.08em}
+.title .co{font-size:30px;font-weight:500;opacity:.85;letter-spacing:.2em;margin-top:10px}
+.title .cta{margin-top:40px;background:#fff;color:var(--brand-d);font-size:48px;font-weight:800;padding:18px 56px;border-radius:60px;text-shadow:none;letter-spacing:.08em}
+.title .sub2{font-size:40px;font-weight:700;background:var(--brand);padding:10px 34px;border-radius:8px;text-shadow:none}
+</style>
+</head>
+<body>
+
+<!-- C09 読み取り：レシート → 読み取った3項目 -->
+<section class="scr" id="c09"><div class="stage"></div>
+  <div class="receipt" style="left:330px;top:150px;transform:rotate(-2deg)">
+    <h3>喫茶 ミナモ</h3><div class="c">本町店　TEL 000-0000-0000</div>
+    <div class="r">2026年11月28日(土)<b>14:32</b></div><hr>
+    <div class="r">ブレンドコーヒー ×2<b>¥960</b></div>
+    <div class="r">チーズケーキ<b>¥520</b></div>
+    <div class="r">小計<b>¥1,480</b></div>
+    <div class="r">（内消費税 10%）<b>¥134</b></div><hr>
+    <div class="r t">合計<b>¥1,480</b></div>
+    <div class="r" style="font-size:18px;color:#777;margin-top:22px">登録番号 T0000000000000</div>
+  </div>
+  <div class="scan" style="left:356px;top:296px;width:250px;height:48px;transform:rotate(-2deg)"></div>
+  <div class="scan" style="left:356px;top:186px;width:370px;height:52px;transform:rotate(-2deg)"></div>
+  <div class="scan" style="left:358px;top:568px;width:370px;height:60px;transform:rotate(-2deg)"></div>
+  <div id="sw" style="position:absolute;left:300px;top:200px;width:480px;height:6px;background:var(--brand);box-shadow:0 0 24px 6px rgba(11,156,143,.55);border-radius:3px;transform:rotate(-2deg);opacity:0"></div>
+  <div class="arrow" style="left:880px;top:420px">→</div>
+  <div class="phone" style="left:1110px;top:90px">
+    <div class="bar">読み取り結果<small>1/1枚</small></div>
+    <div class="body">
+      <div class="lbl">日付</div><div class="fld hit">2026/11/28<span class="tag">読み取り</span></div>
+      <div class="lbl">金額</div><div class="fld hit">¥1,480<span class="tag">読み取り</span></div>
+      <div class="lbl">支払先</div><div class="fld hit">喫茶 ミナモ<span class="tag">読み取り</span></div>
+      <div class="lbl">メモ</div><div class="fld" style="color:#B5BDC1">取引先と打ち合わせ</div>
+    </div>
+  </div>
+</section>
+
+<!-- C10 勘定科目の候補 -->
+<section class="scr" id="c10"><div class="stage"></div>
+  <div class="phone" style="left:725px;top:90px">
+    <div class="bar">勘定科目<small>¥1,480</small></div>
+    <div class="body">
+      <div class="lbl">候補（支払先と金額から）</div>
+      <div class="fld hit" style="font-size:36px">会議費<span class="tag">いちばん近い</span></div>
+      <div class="fld" style="font-size:36px">交際費</div>
+      <div class="fld" style="font-size:36px">福利厚生費</div>
+      <div class="lbl" style="margin-top:24px">ほかの科目</div>
+      <div class="fld" style="color:#9AA5AA">一覧から選ぶ　›</div>
+      <div class="btn" style="margin-top:40px">この科目にする</div>
+    </div>
+  </div>
+</section>
+
+<!-- C11 読めない1枚だけ要確認 -->
+<section class="scr" id="c11"><div class="stage"></div>
+  <div class="phone" style="left:725px;top:90px">
+    <div class="bar">11月の経費<small>5件</small></div>
+    <div class="body" style="padding-top:14px">
+      <div class="row"><div class="ic">領</div><div class="nm">喫茶 ミナモ<small>11/28　会議費</small></div><div class="yen">¥1,480</div></div>
+      <div class="row"><div class="ic">領</div><div class="nm">文具のカドヤ<small>11/25　消耗品費</small></div><div class="yen">¥2,310</div></div>
+      <div class="row warn"><div class="ic" style="background:#fff">領</div><div class="nm">（読み取れません）<span class="badge w">要確認</span><small>印字がかすれています</small></div><div class="yen">¥ ―</div></div>
+      <div class="row"><div class="ic">駅</div><div class="nm">本町 → 港中央<small>11/20　旅費交通費</small></div><div class="yen">¥420</div></div>
+      <div class="row"><div class="ic">領</div><div class="nm">そば処 ひらた<small>11/18　会議費</small></div><div class="yen">¥2,200</div></div>
+      <div class="btn ghost" style="margin-top:34px">要確認の1件を直す</div>
+    </div>
+  </div>
+</section>
+
+<!-- C12 交通費：駅名を入れるだけ -->
+<section class="scr" id="c12"><div class="stage"></div>
+  <div class="phone" style="left:725px;top:90px">
+    <div class="bar">交通費<small>11/20</small></div>
+    <div class="body">
+      <div class="lbl">出発</div><div class="fld">本町</div>
+      <div class="lbl">到着</div><div class="fld">港中央</div>
+      <div class="lbl">往復</div><div class="fld hit">往復<span class="tag">✓</span></div>
+      <div id="fare" style="margin-top:30px;padding:28px;border-radius:20px;background:var(--brand-l)">
+        <div class="lbl" style="color:var(--brand-d)">運賃（自動で入ります）</div>
+        <div id="fareN" style="font-size:64px;font-weight:800;color:var(--brand-d)">¥420</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- C13 その場で申請 -->
+<section class="scr" id="c13"><div class="stage"></div>
+  <div class="phone" style="left:725px;top:90px">
+    <div class="bar">申請<small>11月分</small></div>
+    <div class="body" style="text-align:center;padding-top:110px">
+      <div id="ok" style="width:200px;height:200px;border-radius:50%;background:var(--brand);margin:0 auto;display:flex;align-items:center;justify-content:center">
+        <svg width="110" height="110" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </div>
+      <div id="okT" style="font-size:44px;font-weight:800;margin-top:44px">申請しました</div>
+      <div id="okS1" style="font-size:26px;color:var(--sub);margin-top:18px">5件　合計 ¥6,410</div>
+      <div id="okS2" style="font-size:24px;color:var(--sub);margin-top:8px">承認者：営業部 課長</div>
+    </div>
+  </div>
+</section>
+
+<!-- C16 承認一覧・ワンタップ -->
+<section class="scr" id="c16"><div class="stage"></div>
+  <div class="phone" style="left:725px;top:90px">
+    <div class="bar">承認待ち<small>3件</small></div>
+    <div class="body" style="padding-top:14px">
+      <div class="row" style="position:relative"><div class="ic">申</div><div class="nm">山本 さん<small>11月分　5件</small></div><div class="yen">¥6,410</div><span id="done" class="badge ok" style="position:absolute;right:0;top:-6px;font-size:20px;opacity:0">承認しました</span></div>
+      <div id="ab" style="display:flex;gap:14px;padding:14px 0 22px;border-bottom:2px solid var(--line)">
+        <div class="btn" style="flex:1;height:76px;font-size:28px">承認</div><div class="btn ghost" style="flex:1;height:76px;font-size:28px">差し戻し</div></div>
+      <div class="row"><div class="ic">申</div><div class="nm">大野 さん<small>11月分　3件</small></div><div class="yen">¥3,980</div></div>
+      <div class="row"><div class="ic">申</div><div class="nm">西田 さん<small>出張　2件</small></div><div class="yen">¥28,600</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- C17 規程外は自動でお知らせ -->
+<section class="scr" id="c17"><div class="stage"></div>
+  <div class="phone" style="left:725px;top:90px">
+    <div class="bar">西田 さん<small>出張　2件</small></div>
+    <div class="body" style="padding-top:14px">
+      <div class="row"><div class="ic">駅</div><div class="nm">本町 → 北浜<small>11/12　旅費交通費</small></div><div class="yen">¥12,400</div></div>
+      <div class="row warn"><div class="ic" style="background:#fff">宿</div><div class="nm">ホテル（1泊）<span class="badge w">規程と違う</span><small>宿泊費の上限 ¥12,000</small></div><div class="yen">¥16,200</div></div>
+      <div id="note" style="margin-top:26px;padding:22px 24px;border-radius:16px;background:var(--warn-l);font-size:24px;line-height:1.6">
+        規程の上限と違う金額です。<br>理由を確かめてから承認できます。</div>
+      <div class="btn ghost" style="margin-top:30px">理由を聞く</div>
+    </div>
+  </div>
+</section>
+
+<!-- C19 部署ごとの集計（PC） -->
+<section class="scr" id="c19"><div class="stage"></div>
+  <div class="pc"><div class="top"><div class="lg"><div class="mark"></div>パシャ経費</div>
+    <div class="nav"><span>申請</span><span>承認</span><span class="on">集計</span><span>書き出し</span></div></div>
+    <div class="main">
+      <div style="font-size:34px;font-weight:800">11月　部署ごとの経費</div>
+      <div style="font-size:22px;color:var(--sub);margin-top:6px">承認済み 142件</div>
+      <div class="bars" style="display:flex;align-items:flex-end;gap:90px;height:430px;margin:40px 40px 0;border-bottom:3px solid var(--line);padding:0 40px">
+        <div style="flex:1;text-align:center"><div class="amt" style="font-size:26px;font-weight:700;margin-bottom:10px">¥486,200</div><div class="bar" style="height:340px;background:var(--brand);border-radius:12px 12px 0 0"></div></div>
+        <div style="flex:1;text-align:center"><div class="amt" style="font-size:26px;font-weight:700;margin-bottom:10px">¥214,750</div><div class="bar" style="height:150px;background:#5CC1B6;border-radius:12px 12px 0 0"></div></div>
+        <div style="flex:1;text-align:center"><div class="amt" style="font-size:26px;font-weight:700;margin-bottom:10px">¥98,300</div><div class="bar" style="height:69px;background:#9ED8D0;border-radius:12px 12px 0 0"></div></div>
+        <div style="flex:1;text-align:center"><div class="amt" style="font-size:26px;font-weight:700;margin-bottom:10px">¥61,040</div><div class="bar" style="height:43px;background:#C9E9E4;border-radius:12px 12px 0 0"></div></div>
+      </div>
+      <div style="display:flex;gap:90px;margin:16px 40px 0;padding:0 40px;font-size:26px;text-align:center;color:var(--sub)">
+        <div style="flex:1">営業部</div><div style="flex:1">開発部</div><div style="flex:1">総務部</div><div style="flex:1">経理部</div></div>
+    </div></div>
+</section>
+
+<!-- C20 会計ソフトへ書き出し（PC） -->
+<section class="scr" id="c20"><div class="stage"></div>
+  <div class="pc"><div class="top"><div class="lg"><div class="mark"></div>パシャ経費</div>
+    <div class="nav"><span>申請</span><span>承認</span><span>集計</span><span class="on">書き出し</span></div></div>
+    <div class="main" style="display:flex;gap:60px">
+      <div style="flex:1">
+        <div style="font-size:34px;font-weight:800">会計ソフトへ書き出し</div>
+        <div style="font-size:22px;color:var(--sub);margin:6px 0 30px">2026年11月分</div>
+        <div class="lbl">対象</div><div class="fld">承認済み 142件</div>
+        <div class="lbl">形式</div><div class="fld hit">お使いの会計ソフトの形式（CSV）<span class="tag">✓</span></div>
+        <div class="btn" style="width:520px;margin-top:30px">書き出す</div>
+      </div>
+      <div id="csv" style="width:520px;background:#F7F9F9;border-radius:20px;padding:30px;font-size:20px;line-height:2;color:var(--sub);font-family:monospace">
+        日付, 科目, 金額, 部署<br>2026/11/28, 会議費, 1480, 営業<br>2026/11/25, 消耗品費, 2310, 営業<br>2026/11/20, 旅費交通費, 420, 営業<br>2026/11/18, 会議費, 2200, 営業<br>2026/11/12, 旅費交通費, 12400, 開発<br>……</div>
+    </div></div>
+</section>
+
+<!-- C24 交通費・出張費・接待費 → 1つの申請 -->
+<section class="scr" id="c24"><div class="stage"></div>
+  <div style="position:absolute;left:0;right:0;top:170px;display:flex;justify-content:center;gap:90px">
+    <div class="ico"><svg viewBox="0 0 48 48"><rect x="12" y="6" width="24" height="30" rx="6"/><path d="M12 24h24M18 42l4-6M30 42l-4-6"/><circle cx="18" cy="30" r="1.5"/><circle cx="30" cy="30" r="1.5"/></svg>交通費</div>
+    <div class="ico"><svg viewBox="0 0 48 48"><rect x="8" y="16" width="32" height="24" rx="4"/><path d="M18 16v-6h12v6M8 26h32"/></svg>出張費</div>
+    <div class="ico"><svg viewBox="0 0 48 48"><path d="M14 8v14a6 6 0 0 0 12 0V8M20 8v32M34 8c-4 4-4 14 0 16v16"/></svg>接待費</div>
+  </div>
+  <div id="ar" style="position:absolute;left:0;right:0;top:470px;text-align:center;font-size:70px;color:var(--brand);font-weight:300">↓</div>
+  <div id="one" style="position:absolute;left:660px;top:580px;width:600px;height:150px;background:var(--brand);border-radius:30px;color:#fff;display:flex;align-items:center;justify-content:center;gap:20px;font-size:44px;font-weight:800;box-shadow:0 24px 50px rgba(11,156,143,.3)">
+    <div class="mark" style="background:#fff"></div>1つの申請に</div>
+</section>
+
+<!-- C25 スマホでも、PCでも -->
+<section class="scr" id="c25"><div class="stage"></div>
+  <div class="pc" style="left:160px;top:150px;width:1120px;height:680px"><div class="top"><div class="lg"><div class="mark"></div>パシャ経費</div>
+    <div class="nav"><span class="on">申請</span><span>承認</span><span>集計</span></div></div>
+    <div class="main"><div style="font-size:30px;font-weight:800;margin-bottom:20px">11月の経費</div>
+      <div class="row"><div class="ic">領</div><div class="nm">喫茶 ミナモ<small>11/28　会議費</small></div><div class="yen">¥1,480</div></div>
+      <div class="row"><div class="ic">領</div><div class="nm">文具のカドヤ<small>11/25　消耗品費</small></div><div class="yen">¥2,310</div></div>
+      <div class="row"><div class="ic">駅</div><div class="nm">本町 → 港中央<small>11/20　旅費交通費</small></div><div class="yen">¥420</div></div>
+    </div></div>
+  <div class="phone" style="left:1330px;top:120px;width:400px;height:780px">
+    <div class="bar" style="height:110px">11月の経費</div>
+    <div class="body" style="padding-top:10px">
+      <div class="row" style="font-size:22px"><div class="ic" style="width:52px;height:52px">領</div><div class="nm">喫茶 ミナモ<small>会議費</small></div><div class="yen">¥1,480</div></div>
+      <div class="row" style="font-size:22px"><div class="ic" style="width:52px;height:52px">領</div><div class="nm">文具のカドヤ<small>消耗品費</small></div><div class="yen">¥2,310</div></div>
+      <div class="row" style="font-size:22px"><div class="ic" style="width:52px;height:52px">駅</div><div class="nm">本町 → 港中央<small>旅費交通費</small></div><div class="yen">¥420</div></div>
+      <div class="btn" style="margin-top:40px;height:84px;font-size:28px">レシートを撮る</div>
+    </div></div>
+</section>
+
+<section class="scr" id="rcpt"><div style="position:absolute;inset:0;background:#fff"></div>
+  <div class="receipt" style="left:750px;top:60px;box-shadow:none;border:1px solid #eee">
+    <h3>喫茶 ミナモ</h3><div class="c">本町店　TEL 000-0000-0000</div>
+    <div class="r">2026年11月28日(土)<b>14:32</b></div><hr>
+    <div class="r">ブレンドコーヒー ×2<b>¥960</b></div>
+    <div class="r">チーズケーキ<b>¥520</b></div>
+    <div class="r">小計<b>¥1,480</b></div>
+    <div class="r">（内消費税 10%）<b>¥134</b></div><hr>
+    <div class="r t">合計<b>¥1,480</b></div>
+    <div class="r">お預り<b>¥2,000</b></div>
+    <div class="r">お釣り<b>¥520</b></div>
+    <div class="r" style="font-size:18px;color:#777;margin-top:22px">登録番号 T0000000000000</div>
+    <div class="c" style="margin-top:18px">ありがとうございました</div>
+  </div></section>
+<section class="scr" id="rcpt3"><div style="position:absolute;inset:0;background:#fff"></div><div class="receipt" style="left:60px;top:60px;box-shadow:none;border:1px solid #eee">
+    <h3>文具のカドヤ</h3><div class="c">駅前店　TEL 000-0000-0000</div>
+    <div class="r">2026年11月25日(水)<b>10:05</b></div><hr><div class="r">ノート A4 ×3<b>¥660</b></div><div class="r">ボールペン ×5<b>¥550</b></div><div class="r">付箋 ×4<b>¥1,100</b></div><div class="r">（内消費税 10%）<b>¥210</b></div><hr>
+    <div class="r t">合計<b>¥2,310</b></div>
+    <div class="r">お預り<b>¥3,000</b></div><div class="r">お釣り<b>¥690</b></div>
+    <div class="r" style="font-size:18px;color:#777;margin-top:22px">登録番号 T0000000000000</div>
+    <div class="c" style="margin-top:18px">ありがとうございました</div></div><div class="receipt" style="left:750px;top:60px;box-shadow:none;border:1px solid #eee">
+    <h3>喫茶 ミナモ</h3><div class="c">本町店　TEL 000-0000-0000</div>
+    <div class="r">2026年11月28日(土)<b>14:32</b></div><hr><div class="r">ブレンドコーヒー ×2<b>¥960</b></div><div class="r">チーズケーキ<b>¥520</b></div><div class="r">（内消費税 10%）<b>¥134</b></div><hr>
+    <div class="r t">合計<b>¥1,480</b></div>
+    <div class="r">お預り<b>¥2,000</b></div><div class="r">お釣り<b>¥520</b></div>
+    <div class="r" style="font-size:18px;color:#777;margin-top:22px">登録番号 T0000000000000</div>
+    <div class="c" style="margin-top:18px">ありがとうございました</div></div><div class="receipt" style="left:1440px;top:60px;box-shadow:none;border:1px solid #eee">
+    <h3>そば処 ひらた</h3><div class="c">港町店　TEL 000-0000-0000</div>
+    <div class="r">2026年11月18日(水)<b>12:48</b></div><hr><div class="r">ざるそば ×2<b>¥1,500</b></div><div class="r">天ぷら盛合せ<b>¥700</b></div><div class="r">（内消費税 10%）<b>¥200</b></div><hr>
+    <div class="r t">合計<b>¥2,200</b></div>
+    <div class="r">お預り<b>¥5,000</b></div><div class="r">お釣り<b>¥2,800</b></div>
+    <div class="r" style="font-size:18px;color:#777;margin-top:22px">登録番号 T0000000000000</div>
+    <div class="c" style="margin-top:18px">ありがとうございました</div></div></section>
+<!-- 名乗り・章題の背景（生成をやめて、画面と同じ色で描く）。?s=bg&anim=1&at=秒 -->
+<section class="scr" id="bg"><div style="position:absolute;inset:0;background:radial-gradient(1400px 900px at 50% 45%, #0E5A53 0%, #083B37 55%, #052826 100%)"></div>
+  <div class="blob" style="width:900px;height:900px;background:radial-gradient(circle, rgba(32,190,170,.55), transparent 65%)"></div>
+  <div class="blob" style="width:700px;height:700px;background:radial-gradient(circle, rgba(120,220,200,.35), transparent 65%)"></div>
+  <div class="blob" style="width:1100px;height:1100px;background:radial-gradient(circle, rgba(11,156,143,.45), transparent 65%)"></div>
+  <div class="blob" style="width:520px;height:520px;background:radial-gradient(circle, rgba(242,183,5,.16), transparent 65%)"></div>
+  <div id="sweep" style="position:absolute;top:-300px;width:420px;height:1700px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);transform:rotate(18deg)"></div>
+</section>
+<!-- ===== 透過の層 ===== -->
+<section class="scr" id="corner"><div class="corner"><div class="mark" style="width:34px;height:34px"></div><b>パシャ経費</b><span>レシートを撮るだけで、経費申請</span></div></section>
+<section class="scr" id="title1"><div class="title"><div class="nm"><div class="mark"></div><span>パシャ経費</span></div><div class="one">レシートを撮るだけで、経費申請</div></div></section>
+<section class="scr" id="title2"><div class="title"><div class="nm" style="font-size:110px"><div class="mark" style="width:100px;height:100px"></div>パシャ経費</div></div></section>
+<section class="scr" id="title3"><div class="title"><div class="nm"><div class="mark"></div><span>パシャ経費</span></div><div class="one">レシートを撮るだけで、経費申請</div><div class="cta">この小間で、デモ実施中</div><div class="co">株式会社ツキズエ</div></div></section>
+<section class="scr" id="chapter"><div class="title"><div class="sub2" id="cht" style="font-size:84px;padding:20px 60px"></div></div></section>
+<section class="scr" id="telop"><div class="telop"><div class="ch" id="ch"></div><div class="tx" id="tx"></div></div></section>
+
+<script>
+const q = new URLSearchParams(location.search), s = q.get('s');
+document.getElementById(s).classList.add('on');
+if (['corner','title1','title2','title3','telop','chapter'].includes(s)) document.body.classList.add('clear');
+if (s==='telop'){ const ch=q.get('ch'); const c=document.getElementById('ch');
+  if(ch){c.textContent=ch}else{c.remove()} document.getElementById('tx').textContent=q.get('t'); }
+if (s==='chapter'){ document.getElementById('cht').textContent=q.get('t'); }
+</script>
+
+<script>
+/* ---- 動き（?anim=1 の時だけ）。window.seek(秒) で、その瞬間の姿にする。書き出しは render_anim.py ----
+   [セレクタ, 種類, 開始秒, 長さ秒, 追加]  種類: up/left/right/pop/fade/grow/press/count/draw/wipe/sweep/shake */
+const A = {
+ c09:[['.receipt','left',0,.4],['#sw','sweep',.25,.9,{from:200,to:600}],['.scan:nth-of-type(3)','pop',.55,.3],['.scan:nth-of-type(4)','pop',.75,.3],['.scan:nth-of-type(5)','pop',.95,.3],
+      ['.arrow','left',1.0,.3],['.phone','up',.9,.4],['.fld:nth-of-type(2)','pop',1.25,.35],['.fld:nth-of-type(4)','pop',1.45,.35],['.fld:nth-of-type(6)','pop',1.65,.35],['.fld:nth-of-type(8)','fade',1.85,.3]],
+ c10:[['.phone','up',0,.35],['.fld:nth-of-type(2)','left',.2,.3],['.fld:nth-of-type(3)','left',.3,.3],['.fld:nth-of-type(4)','left',.4,.3],['.fld:nth-of-type(6)','fade',.5,.3],
+      ['.fld:nth-of-type(2) .tag','pop',.65,.3],['.btn','up',.6,.3],['.btn','press',1.2,.3]],
+ c11:[['.phone','up',0,.35],['.row:nth-of-type(1)','left',.25,.3],['.row:nth-of-type(2)','left',.37,.3],['.row:nth-of-type(3)','left',.49,.3],['.row:nth-of-type(4)','left',.61,.3],['.row:nth-of-type(5)','left',.73,.3],
+      ['.badge','pop',1.0,.35],['.row.warn','shake',1.05,.45],['.btn','up',1.3,.3],['.btn','press',2.1,.3]],
+ c12:[['.phone','up',0,.35],['.fld:nth-of-type(2)','left',.3,.3],['.fld:nth-of-type(4)','left',.55,.3],['.fld:nth-of-type(6)','pop',.8,.3],
+      ['#fare','up',1.0,.35],['#fareN','count',1.05,.7,{to:420}]],
+ c13:[['.phone','up',0,.3],['#ok','pop',.25,.4],['#ok path','draw',.45,.45],['#okT','up',.75,.3],['#okS1','up',.9,.3],['#okS2','up',1.0,.3]],
+ c16:[['.phone','up',0,.35],['.row:nth-of-type(1)','left',.2,.3],['#ab','up',.32,.3],['.row:nth-of-type(3)','left',.44,.3],['.row:nth-of-type(4)','left',.56,.3],
+      ['#ab .btn','press',.95,.3],['#done','pop',1.2,.35]],
+ c17:[['.phone','up',0,.35],['.row:nth-of-type(1)','left',.2,.3],['.row:nth-of-type(2)','left',.32,.3],['.badge','pop',.6,.35],['.row.warn','shake',.65,.45],['#note','up',.9,.3],['.btn','up',1.05,.3]],
+ c19:[['.pc','up',0,.4],['.bars>div:nth-child(1) .bar','grow',.5,.8],['.bars>div:nth-child(2) .bar','grow',.65,.8],['.bars>div:nth-child(3) .bar','grow',.8,.8],['.bars>div:nth-child(4) .bar','grow',.95,.8],
+      ['.bars>div:nth-child(1) .amt','count',.5,.8,{to:486200}],['.bars>div:nth-child(2) .amt','count',.65,.8,{to:214750}],['.bars>div:nth-child(3) .amt','count',.8,.8,{to:98300}],['.bars>div:nth-child(4) .amt','count',.95,.8,{to:61040}]],
+ c20:[['.pc','up',0,.4],['.fld:nth-of-type(2)','left',.3,.3],['.fld:nth-of-type(4)','left',.45,.3],['.btn','up',.55,.3],['.btn','press',.95,.3],['#csv','wipe',1.05,.7]],
+ c24:[['.ico:nth-child(1)','pop',.1,.4],['.ico:nth-child(2)','pop',.3,.4],['.ico:nth-child(3)','pop',.5,.4],['#ar','up',.9,.35],['#one','pop',1.15,.45]],
+ c25:[['.pc','left',0,.45],['.phone','right',.2,.45],['.pc .row:nth-of-type(1)','fade',.5,.3],['.pc .row:nth-of-type(2)','fade',.6,.3],['.pc .row:nth-of-type(3)','fade',.7,.3],
+      ['.phone .row:nth-of-type(1)','fade',.6,.3],['.phone .row:nth-of-type(2)','fade',.7,.3],['.phone .row:nth-of-type(3)','fade',.8,.3],['.phone .btn','press',1.3,.3]],
+ telop:[['.ch','left',0,.3],['.tx','left',.06,.32]],
+ title1:[['.nm .mark','pop',0,.5],['.nm span','up',.12,.5],['.one','up',.4,.45]],
+ title3:[['.nm .mark','pop',0,.5],['.nm span','up',.12,.5],['.one','up',.4,.45],['.cta','pop',.75,.45],['.co','fade',1.0,.4]],
+ chapter:[['.sub2','pop',0,.45]],
+};
+const oc=x=>1-Math.pow(1-x,3), ob=x=>{const c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const cl=x=>Math.max(0,Math.min(1,x));
+let L=[];
+function prep(){
+  const sec=document.querySelector('.scr.on'); const list=A[sec.id]||[];
+  for(const [sel,k,st,du,ex] of list){ sec.querySelectorAll(sel).forEach(el=>{
+     if(el._base===undefined){el._base=el.style.transform||''; el._txt=el.textContent}
+     L.push({el,k,st,du:du||.4,ex:ex||{}}); }); }
+}
+window.seek=function(t){
+  const tr=new Map(), op=new Map();
+  for(const a of L){ const p=cl((t-a.st)/a.du), e=oc(p), el=a.el;
+    const addT=v=>tr.set(el,(tr.get(el)||'')+' '+v), mulO=v=>op.set(el,(op.has(el)?op.get(el):1)*v);
+    switch(a.k){
+      case 'up': addT(`translateY(${(1-e)*50}px)`); mulO(p); break;
+      case 'left': addT(`translateX(${-(1-e)*90}px)`); mulO(p); break;
+      case 'right': addT(`translateX(${(1-e)*90}px)`); mulO(p); break;
+      case 'pop': addT(`scale(${p<=0?0.5:0.5+0.5*ob(p)})`); mulO(cl(p*2.5)); break;
+      case 'fade': mulO(p); break;
+      case 'grow': el.style.transformOrigin='50% 100%'; addT(`scaleY(${e})`); break;
+      case 'press': addT(`scale(${1-0.08*Math.sin(Math.PI*p)})`); el.style.filter=p>0&&p<1?`brightness(${1-0.12*Math.sin(Math.PI*p)})`:''; break;
+      case 'shake': addT(`translateX(${p>0&&p<1?Math.sin(p*Math.PI*6)*(1-p)*10:0}px)`); break;
+      case 'count': el.textContent='¥'+Math.round(a.ex.to*e).toLocaleString('ja-JP'); break;
+      case 'draw': el.setAttribute('pathLength','1'); el.style.strokeDasharray='1'; el.style.strokeDashoffset=String(1-e); break;
+      case 'wipe': el.style.clipPath=`inset(0 0 ${(1-e)*100}% 0)`; break;
+      case 'sweep': el.style.top=(a.ex.from+(a.ex.to-a.ex.from)*p)+'px'; mulO(p>0&&p<1?Math.sin(Math.PI*p):0); break;
+    }}
+  for(const a of L){ const el=a.el; el.style.transform=((tr.get(el)||'')+' '+el._base).trim(); el.style.opacity=op.has(el)?op.get(el):''; }
+};
+if(q.get('anim')){ prep(); seek(Number(q.get('at')||0)); }
+
+/* 背景：時間でなめらかに漂う（出の動きではなく、ずっと続く動き） */
+if(s==='bg'){ const B=[...document.querySelectorAll('#bg .blob')], P=[[560,300,260,120,.21,.17],[1300,620,220,140,.17,.23],[960,560,300,90,.13,.11],[1500,250,180,120,.25,.19]];
+  const sw=document.getElementById('sweep');
+  window.seek=t=>{ B.forEach((b,i)=>{const [cx,cy,ax,ay,fx,fy]=P[i]; const w=b.offsetWidth;
+      b.style.left=(cx+ax*Math.sin(t*fx*2*Math.PI/2+i)-w/2)+'px'; b.style.top=(cy+ay*Math.cos(t*fy*2*Math.PI/2+i*1.7)-w/2)+'px';});
+    sw.style.left=(-600+((t*260)%3200))+'px'; };
+  seek(Number(q.get('at')||0)); }
+</script>
+</body>
+</html>
