@@ -343,11 +343,12 @@ check('金額の表示は税込で揃っている',
     check('ジャンルのカードにサンプル映像が入っている', (await v.count()) >= 1);
     /* 06 展示会は、同じ案件を無音・テロップ主体で別設計した1本。
        「短く切っただけではない」という主張の裏づけとして置いている */
-    check('展示会のカードにもサンプルがある',
-        (await wp.locator('#genre-event .sample-video').count()) === 1);
+    /* 2026-12-19：2本目（パシャ経費・84秒・無音）が main に入って2本になった */
+    check('展示会のカードにもサンプルがある（2本）',
+        (await wp.locator('#genre-event .sample-video').count()) === 2);
     check('展示会のサンプルは無音だと書いてある',
         /15秒・無音/.test(await wp.locator('#genre-event').innerText()));
-    check('展示会のサンプルは実際に音が入っていない', await wp.locator('#genre-event .sample-video').evaluate((v) => v.muted === true));
+    check('展示会のサンプルは実際に音が入っていない（2本とも）', await wp.locator('#genre-event .sample-video').evaluateAll((vs) => vs.length > 0 && vs.every((v) => v.muted === true)));
     /* 02 サービス紹介と 04 広告CM のサンプル（2026-09-17 追加）。
        どちらも架空の題材で、クライアント実績には見せない書き方になっていること */
     check('サービス紹介のカードにサンプルがある',
@@ -355,11 +356,13 @@ check('金額の表示は税込で揃っている',
     check('サービス紹介のサンプルは架空の題材だと書いてある',
         /架空の業務ソフト/.test(await wp.locator('#genre-service').innerText()));
     /* 2026-11-29：2本目に香水の3DCG（Blender で組んだもの）を足して2本になった */
-    check('広告CMのカードにサンプルが2本ある',
-        (await wp.locator('#genre-ad .sample-video').count()) === 2);
+    /* 2026-12-20：3本目に架空のゲーム会社（NAMIJI GAMES）のブランド映像を足して3本になった */
+    check('広告CMのカードにサンプルが3本ある',
+        (await wp.locator('#genre-ad .sample-video').count()) === 3);
     check('広告CMのサンプルは架空の題材だと書いてある',
         /架空の冷凍餃子/.test(await wp.locator('#genre-ad').innerText())
-        && /架空の香水/.test(await wp.locator('#genre-ad').innerText()));
+        && /架空の香水/.test(await wp.locator('#genre-ad').innerText())
+        && /架空のゲーム会社/.test(await wp.locator('#genre-ad').innerText()));
     check('香水のサンプルは生成AIの絵ではなく3DCGで組んだと書いてある',
         /3DCGソフト（Blender）/.test(await wp.locator('#genre-ad').innerText()));
     check('追加した2本も自前で配信している',
