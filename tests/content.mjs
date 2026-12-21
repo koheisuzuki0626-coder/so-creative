@@ -387,8 +387,19 @@ check('金額の表示は税込で揃っている',
     /* 縦型は【2本とも】見る。1本目だけ見ていると、足した側が 16:9 でも気づかない */
     check('SNSショートのサンプルは2本とも縦型で表示している',
         (await wp.locator('#genre-sns .sample-video.is-vertical').count()) === 2
-        && (await wp.locator('#genre-sns .sample-video').evaluateAll(
-            (vs) => vs.every((v) => v.clientHeight > v.clientWidth))));
+        && await (async () => {
+            /* 2026-12-21：カードの中はサムネイルだけ。押して開いたダイアログの中で1本ずつ見る */
+            const minis = wp.locator('#genre-sns .sg-mini');
+            const ok = [];
+            for (let i = 0; i < await minis.count(); i++) {
+                await minis.nth(i).click();
+                await wp.waitForTimeout(300);
+                ok.push(await wp.locator('dialog[open] .sample-video').evaluate((v) => v.clientHeight > v.clientWidth));
+                await wp.keyboard.press('Escape');
+                await wp.waitForTimeout(200);
+            }
+            return ok.length === 2 && ok.every(Boolean);
+        })());
     check('社内向けのカードにサンプルがある',
         (await wp.locator('#genre-internal .sample-video').count()) === 1);
     check('社内向けのサンプルは架空の題材だと書いてある',
@@ -521,12 +532,17 @@ check('金額の表示は税込で揃っている',
         /このナレーションはAI音声です/.test(await wp.locator('#genre-company').innerText()));
     check('初期表示はテロップ版', /company-60s-telop\.mp4"/.test(worksSrc));
     check('切り替えで実際に音源が変わる', await (async () => {
+        /* 2026-12-21：切り替えのボタンは、サムネイルを押して開いたダイアログの中にある */
+        await wp.locator('#genre-company .sg-mini').click();
+        await wp.waitForTimeout(300);
         const v = wp.locator('#sample-video');
         const before = await v.getAttribute('src');
         await wp.locator('.sample-sw', { hasText: 'ナレーションあり' }).click();
         await wp.waitForTimeout(400);
         const after = await v.evaluate((e) => e.getAttribute('src'));
         await wp.locator('.sample-sw', { hasText: 'ナレーションなし' }).click();
+        await wp.waitForTimeout(200);
+        await wp.keyboard.press('Escape');
         await wp.waitForTimeout(200);
         return before !== after && /narration/.test(after);
     })());
@@ -1899,7 +1915,8 @@ check('退職時の書面を引用していない',
         ['sns-video.html', 430, 932], ['works.html', 390, 844],
         ['works.html', 320, 568], ['sns-video.html', 1280, 900]]) {
         const pg = await open(browser, { page, width: w, height: h, mobile: w < 700 });
-        const r = await pg.evaluate(() => [...document.querySelectorAll('.sample-video.is-vertical')]
+        const measure = () => pg.evaluate(() => [...document.querySelectorAll('.sample-video.is-vertical')]
+            .filter((v) => v.clientHeight > 0)
             .map((v) => {
                 const box = v.closest('figure').parentElement;
                 return {
@@ -1908,6 +1925,23 @@ check('退職時の書面を引用していない',
                     tall: Math.round(v.clientHeight),
                 };
             }));
+        /* 2026-12-21：works.html はカードの中ではサムネイルだけを出し、押すとダイアログで再生する。
+           縦型はそのダイアログの中で1本ずつ測る（カードの中の <video> は畳んであり高さ0） */
+        let r = [];
+        if (page === 'works.html') {
+            const minis = pg.locator('#genre-sns .sg-mini');
+            const n = await minis.count();
+            for (let i = 0; i < n; i++) {
+                await minis.nth(i).click();
+                await pg.waitForTimeout(300);
+                r.push(...await measure());
+                await pg.keyboard.press('Escape');
+                await pg.waitForTimeout(200);
+            }
+            check(`${page} ${w}px：縦型サンプルを2本ともダイアログで開ける`, r.length === 2, String(r.length));
+        } else {
+            r = await measure();
+        }
         check(`${page} ${w}px：縦型プレイヤーの箱が 9:16 のまま`,
             r.length > 0 && r.every((x) => Math.abs(x.ratio - 0.5625) < 0.02),
             JSON.stringify(r.map((x) => x.ratio)));

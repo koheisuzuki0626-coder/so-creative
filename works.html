@@ -26,7 +26,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap">
-    <link rel="stylesheet" href="assets/site.css?v=92fb4254">
+    <link rel="stylesheet" href="assets/site.css?v=08b25eed">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -295,6 +295,21 @@
                 <p class="eyebrow">Works</p>
                 <h1 class="display">用途別の、<br>サンプル動画。</h1>
                 <p class="lead-line about-lead">名古屋を拠点に、全国から AI 映像の制作を承っています。用途ごとに、何がつくれるかと、実際につくったサンプルを並べています。尺・解像度・カット数は、書き出したファイルを実測した値です。</p>
+            </div>
+        </section>
+
+        <!-- 2026-12-21：サンプル一覧（サムネイル）。本人「動画部分が見にくい。サムネイルを並べて選ぶ形に」。
+             中身は assets/sample.js が下のジャンル欄の figure.sample から組む（動画と注釈の置き場は1つのまま）。
+             JS が無い時はこの欄ごと出さず、ジャンル欄で従来どおり再生できる -->
+        <section class="section sample-gallery-sec" id="samples" hidden>
+            <div class="wrap">
+                <div class="section-head">
+                    <p class="eyebrow">Samples</p>
+                    <h2 class="headline">サンプル一覧。</h2>
+                    <p class="body-text measure">見たいものを押すと再生します。すべて so-creative が自社でつくったサンプルで、題材の会社・商品はいずれも架空です。</p>
+                </div>
+                <div class="sg-filter" role="group" aria-label="ジャンルで絞り込む"></div>
+                <ul class="sg-grid" id="sample-gallery"></ul>
             </div>
         </section>
 
