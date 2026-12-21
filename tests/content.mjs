@@ -338,7 +338,8 @@ check('金額の表示は税込で揃っている',
 {
     /* ジャンルのカードとサンプルは 2026-09-23 に works.html へ移した */
     const wp = await open(browser, { page: 'works.html' });
-    const works = await wp.locator('#genres').innerText();
+    /* 2026-12-21：サンプルの実体は .sample-src に隠してある（JSが一覧を組む）ので textContent で読む */
+    const works = await wp.locator('#genres').textContent();
     const v = wp.locator('.sample-video');
     check('ジャンルのカードにサンプル映像が入っている', (await v.count()) >= 1);
     /* 06 展示会は、同じ案件を無音・テロップ主体で別設計した1本。
@@ -347,24 +348,24 @@ check('金額の表示は税込で揃っている',
     check('展示会のカードにもサンプルがある（2本）',
         (await wp.locator('#genre-event .sample-video').count()) === 2);
     check('展示会のサンプルは無音だと書いてある',
-        /15秒・無音/.test(await wp.locator('#genre-event').innerText()));
+        /15秒・無音/.test(await wp.locator('#genre-event').textContent()));
     check('展示会のサンプルは実際に音が入っていない（2本とも）', await wp.locator('#genre-event .sample-video').evaluateAll((vs) => vs.length > 0 && vs.every((v) => v.muted === true)));
     /* 02 サービス紹介と 04 広告CM のサンプル（2026-09-17 追加）。
        どちらも架空の題材で、クライアント実績には見せない書き方になっていること */
     check('サービス紹介のカードにサンプルがある',
         (await wp.locator('#genre-service .sample-video').count()) === 1);
     check('サービス紹介のサンプルは架空の題材だと書いてある',
-        /架空の業務ソフト/.test(await wp.locator('#genre-service').innerText()));
+        /架空の業務ソフト/.test(await wp.locator('#genre-service').textContent()));
     /* 2026-11-29：2本目に香水の3DCG（Blender で組んだもの）を足して2本になった */
     /* 2026-12-20：3本目に架空のゲーム会社（NAMIJI GAMES）のブランド映像を足して3本になった */
     check('広告CMのカードにサンプルが3本ある',
         (await wp.locator('#genre-ad .sample-video').count()) === 3);
     check('広告CMのサンプルは架空の題材だと書いてある',
-        /架空の冷凍餃子/.test(await wp.locator('#genre-ad').innerText())
-        && /架空の香水/.test(await wp.locator('#genre-ad').innerText())
-        && /架空のゲーム会社/.test(await wp.locator('#genre-ad').innerText()));
+        /架空の冷凍餃子/.test(await wp.locator('#genre-ad').textContent())
+        && /架空の香水/.test(await wp.locator('#genre-ad').textContent())
+        && /架空のゲーム会社/.test(await wp.locator('#genre-ad').textContent()));
     check('香水のサンプルは生成AIの絵ではなく3DCGで組んだと書いてある',
-        /3DCGソフト（Blender）/.test(await wp.locator('#genre-ad').innerText()));
+        /3DCGソフト（Blender）/.test(await wp.locator('#genre-ad').textContent()));
     check('追加した2本も自前で配信している',
         /assets\/works\/service-15s\.mp4/.test(worksSrc) && /assets\/works\/cm-15s-taste\.mp4/.test(worksSrc));
     /* ⚠️ 2026-10-06：資産には中身から出した版（?v=）を打っている
@@ -382,14 +383,14 @@ check('金額の表示は税込で揃っている',
     check('SNSショートのカードにサンプルが2本ある',
         (await wp.locator('#genre-sns .sample-video').count()) === 2);
     check('SNSショートのサンプルは架空の題材だと書いてある',
-        /架空のコインランドリー/.test(await wp.locator('#genre-sns').innerText())
-        && /架空のコーヒースタンド/.test(await wp.locator('#genre-sns').innerText()));
+        /架空のコインランドリー/.test(await wp.locator('#genre-sns').textContent())
+        && /架空のコーヒースタンド/.test(await wp.locator('#genre-sns').textContent()));
     /* 縦型は【2本とも】見る。1本目だけ見ていると、足した側が 16:9 でも気づかない */
     check('SNSショートのサンプルは2本とも縦型で表示している',
         (await wp.locator('#genre-sns .sample-video.is-vertical').count()) === 2
         && await (async () => {
             /* 2026-12-21：カードの中はサムネイルだけ。押して開いたダイアログの中で1本ずつ見る */
-            const minis = wp.locator('#genre-sns .sg-mini');
+            const minis = wp.locator('#sample-gallery li[data-genre="genre-sns"] .sg-item');
             const ok = [];
             for (let i = 0; i < await minis.count(); i++) {
                 await minis.nth(i).click();
@@ -403,7 +404,7 @@ check('金額の表示は税込で揃っている',
     check('社内向けのカードにサンプルがある',
         (await wp.locator('#genre-internal .sample-video').count()) === 1);
     check('社内向けのサンプルは架空の題材だと書いてある',
-        /架空の倉庫/.test(await wp.locator('#genre-internal').innerText()));
+        /架空の倉庫/.test(await wp.locator('#genre-internal').textContent()));
     check('さらに追加した2本も自前で配信している',
         /assets\/works\/sns-15s-vertical\.mp4/.test(worksSrc)
         && /assets\/works\/internal-15s\.mp4/.test(worksSrc));
@@ -415,9 +416,9 @@ check('金額の表示は税込で揃っている',
     check('採用のカードにサンプルがある',
         (await wp.locator('#genre-recruit .sample-video').count()) === 1);
     check('採用のサンプルは架空の題材だと書いてある',
-        /架空の製造業/.test(await wp.locator('#genre-recruit').innerText()));
+        /架空の製造業/.test(await wp.locator('#genre-recruit').textContent()));
     check('採用のサンプルは3分だと書いてある',
-        /サンプル（3分）/.test(await wp.locator('#genre-recruit').innerText()));
+        /サンプル（3分）/.test(await wp.locator('#genre-recruit').textContent()));
     check('採用のサンプルも自前で配信している',
         /assets\/works\/recruit-3min\.mp4/.test(worksSrc));
     check('採用のサンプルにもポスター画像がある',
@@ -426,20 +427,22 @@ check('金額の表示は税込で揃っている',
        9/19〜9/21 はミュージックビデオ（現09）だけクレジット残が足りず例外にしていたが、
        9/22 に30秒版を入れたので例外は無くなった。空のカードを増やさないため、
        ここは「1枚も欠けていない」で固定する */
-    const noSample = await page.locator('.genre:not(:has(.sample-video))').evaluateAll(
+    /* 2026-12-21：ジャンルのカードを外し、ジャンルごとの .sample-group にした */
+    const noSample = await wp.locator('.sample-group:not(:has(.sample-video))').evaluateAll(
         (els) => els.map((e) => e.id));
-    check('サンプルの無いジャンルが1枚も無い', noSample.length === 0, noSample.join(','));
-    check('全ジャンルにサンプルが入っている',
-        (await page.locator('.genre .sample-video').count())
-        === (await page.locator('.genre').count()));
+    check('サンプルの無いジャンルが1つも無い', noSample.length === 0, noSample.join(','));
+    check('ジャンルが9つある', (await wp.locator('.sample-group').count()) === 9);
+    check('一覧のサムネイルが動画の本数と同じ',
+        (await wp.locator('#sample-gallery .sg-item').count())
+        === (await wp.locator('.sample-group .sample-video').count()));
     /* MVだけ料金計算機に乗せていない。尺が3〜4分になると相場と2倍以上離れるうえ、
        実工数をまだ測っていないため。カードにその扱いを書いていないと、
        料金表に無いことが「出せない」に見える */
     check('ミュージックビデオのカードに料金の扱いが書いてある',
-        /料金表ではなく個別にお見積り/.test(await wp.locator('#genre-mv').innerText()),
-        await wp.locator('#genre-mv').innerText());
+        /料金表ではなく個別にお見積り/.test(await wp.locator('#genre-mv').textContent()),
+        await wp.locator('#genre-mv').textContent());
     check('ミュージックビデオのサンプルは4分24秒だと書いてある',
-        /サンプル（4分24秒）/.test(await wp.locator('#genre-mv').innerText()));
+        /サンプル（4分24秒）/.test(await wp.locator('#genre-mv').textContent()));
     check('ミュージックビデオのサンプルも自前で配信している',
         /assets\/works\/mv-full-264s\.mp4/.test(worksSrc));
     check('ミュージックビデオのサンプルにもポスター画像がある',
@@ -447,12 +450,12 @@ check('金額の表示は税込で揃っている',
     /* 曲は鈴木さん自身のもの。権利の出所を書いていないと、
        既存曲を無断で使ったように見える */
     check('ミュージックビデオの曲の出所を書いている',
-        /自作のオリジナル曲/.test(await wp.locator('#genre-mv').innerText()));
+        /自作のオリジナル曲/.test(await wp.locator('#genre-mv').textContent()));
     /* 09 アニメーション・図解（9/19 追加）。生成AIを使っていない唯一のサンプル。
        文字が主役の題材はAIが画面内の文字を描けないので、プログラム描画だと
        明記してあること（これが売り文句であり、嘘をつかないための断りでもある） */
     {
-        const an = await wp.locator('#genre-animation').innerText();
+        const an = await wp.locator('#genre-animation').textContent();
         /* 2026-11-25：自主制作の欄をなくし「ふたつの目」をここへ移したので2本。
            2本目は歴史の場面が生成AIなので、1本目とは作り方が違うと書いてあること */
         /* 2026-12-03：3本目（焚き火の解説・プログラム描画）を足した */
@@ -470,7 +473,7 @@ check('金額の表示は税込で揃っている',
        ズレると案内が食い違うので、works.html の見出しと突き合わせる */
     {
         const cards = await (await open(browser, { page: 'works.html' }))
-            .locator('#genres .genre h3').allInnerTexts();
+            .locator('.sample-group').evaluateAll((els) => els.map((e) => e.dataset.name));
         const ap = await open(browser, { page: 'about.html' });
         const foot = await ap.locator('#footer-genres li').allInnerTexts();
         check('about のフッターのジャンル一覧がトップのカードと一致',
@@ -480,38 +483,10 @@ check('金額の表示は税込で揃っている',
     }
     /* MV は計算機に乗せない。工数を一度も測っていないので、
        定価を出すと測る前に金額を宣言することになる */
-    /* 6列の割り付けをジャンルの枚数に合わせているので、枚数を足すと
-       最後の1枚が3分の1幅で取り残されることがある（08 を足したとき実際に起きた）。
-       行ごとに幅を使い切っているかを見て、取り残しを機械で拾う */
-    {
-        /* カードは 2026-09-23 に works.html へ移した */
-        const wide = await open(browser, { width: 1280, page: 'works.html' });
-        const rows = await wide.evaluate(() => {
-            const by = new Map();
-            for (const el of document.querySelectorAll('.genre')) {
-                const r = el.getBoundingClientRect();
-                const k = Math.round(r.top + scrollY);
-                if (!by.has(k)) by.set(k, []);
-                by.get(k).push(Math.round(r.width));
-            }
-            const gap = 20;
-            return [...by.values()].map((ws) =>
-                ({ n: ws.length, total: ws.reduce((a, b) => a + b, 0) + gap * (ws.length - 1) }));
-        });
-        const full = Math.max(...rows.map((r) => r.total));
-        check('ジャンルの各行が幅を使い切っている',
-            rows.every((r) => Math.abs(r.total - full) <= 4),
-            JSON.stringify(rows));
-        /* 1列に積む作りのときは「取り残し」という概念が無いので、
-           2枚以上並ぶ行があるときだけ見る */
-        check('最後の行に1枚だけ取り残されていない',
-            rows.length === 0 || !rows.some((r) => r.n >= 2)
-            || rows[rows.length - 1].n >= 2, JSON.stringify(rows));
-        await wide.close();
-    }
+    /* 2026-12-21：ジャンルのカード（6列の割り付け）を外したので、行の幅の検査はやめた */
 
     check('ミュージックビデオのカードに金額を書いていない',
-        !/¥[\d,]+/.test(await wp.locator('#genre-mv').innerText()));
+        !/¥[\d,]+/.test(await wp.locator('#genre-mv').textContent()));
     check('サンプルは「01 会社紹介」のカードの中にある',
         (await wp.locator('#genre-company .sample-video').count()) === 1
         && (await page.locator('#works .sample-video').count()) === 0);
@@ -529,11 +504,11 @@ check('金額の表示は税込で揃っている',
     check('サンプルの音声がAIだとボタンに書いてある',
         /AIナレーションあり/.test(await wp.locator('.sample-switch').innerText()));
     check('サンプルの音声がAIだと注釈にも書いてある',
-        /このナレーションはAI音声です/.test(await wp.locator('#genre-company').innerText()));
+        /このナレーションはAI音声です/.test(await wp.locator('#genre-company').textContent()));
     check('初期表示はテロップ版', /company-60s-telop\.mp4"/.test(worksSrc));
     check('切り替えで実際に音源が変わる', await (async () => {
         /* 2026-12-21：切り替えのボタンは、サムネイルを押して開いたダイアログの中にある */
-        await wp.locator('#genre-company .sg-mini').click();
+        await wp.locator('#sample-gallery li[data-genre="genre-company"] .sg-item').click();
         await wp.waitForTimeout(300);
         const v = wp.locator('#sample-video');
         const before = await v.getAttribute('src');
@@ -570,57 +545,30 @@ check('金額の表示は税込で揃っている',
        どれかだけ直すとここが落ちる */
     check('人物ナレーションの値段が実績でも料金表と同じ', /1名 ¥70,000〜/.test(works));
 
-    /* ---- ジャンルごとの計算機（2026-09-24） ----
-       トップの「サンプル動画」から works.html へ飛ぶと、サンプルは見られるのに
-       いくらかが分からないまま帰る形だった。サンプルを見たその場で出せるように、
-       ジャンルごとに計算機を置いた。尺はそのサンプルの実尺で始める。
-       ミュージックビデオは料金表の対象外なので置かない */
+    /* ---- ジャンルごとの計算機は外した（2026-12-21） ----
+       本人「サンプルページの中のジャンル欄は消していい」。計算機は pricing.html（pricing.mjs が検査）、
+       ジャンルごとの料金は各ジャンルのページにある。サンプルの再生画面からそのページへ行けること */
     {
-        const SEC = { 'genre-company': 60, 'genre-service': 15, 'genre-recruit': 180,
-            'genre-ad': 15, 'genre-sns': 15, 'genre-event': 15,
-            'genre-internal': 15, 'genre-animation': 60 };
-        const got = await wp.evaluate(() => [...document.querySelectorAll('.calc')].map((c) => ({
-            where: c.dataset.calcWhere,
-            len: Number(c.dataset.calcLen),
-            tier: c.dataset.calcTier || 'ume',
-            total: Number((c.querySelector('[data-c="total"]')?.textContent || '').replace(/[^\d]/g, '')),
-            /* ラジオの name が台ごとに違うこと。同じだと別の台の選択が外れる */
-            names: [...new Set([...c.querySelectorAll('input[type="radio"]')].map((i) => i.name))],
-            inArticle: c.closest('article.genre')?.id || null,
-        })));
-        check('ジャンルの計算機が8台ある', got.length === 8, String(got.length));
-        check('ミュージックビデオには置いていない',
-            !got.some((g) => g.where === 'genre-mv'));
-        for (const g of got) {
-            check(`${g.where} の計算機がその記事の中にある`, g.inArticle === g.where, String(g.inArticle));
-            check(`${g.where} がサンプルの実尺で始まる`, g.len === SEC[g.where], `${g.len}/${SEC[g.where]}`);
-            /* 初期は1本・AIナレーション。段はサンプルの登場人物に合わせる（data-calc-tier・2026-12-06）。
-               人が出ているサンプルの横に梅（人物なし）の額を出すと「頼めない一番安い額」に見えた（反証役） */
-            const t0 = TIERS.find((t) => t.id === g.tier) || TIERS[0];
-            check(`${g.where} の初期の額がモデルと合っている`,
-                g.total === listPrice(t0, g.len), `${g.total} / ${t0.label}`);
-            check(`${g.where} のラジオが他の台と混ざらない`,
-                g.names.length === 2 && g.names.every((n) => n.endsWith(`-${g.where.replace('genre-', '')}`)),
-                g.names.join());
-        }
-        /* 1台を変えても、ほかの台が動かないこと */
-        const before = await wp.evaluate(() =>
-            document.querySelectorAll('.calc')[1].querySelector('[data-c="total"]').textContent);
-        await wp.evaluate(() => {
-            const c = document.querySelectorAll('.calc')[0];
-            const r = [...c.querySelectorAll('[data-c="tier"] input')].find((i) => i.dataset.tier === 'matsu');
-            r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-        await wp.waitForTimeout(250);
-        const after = await wp.evaluate(() => [...document.querySelectorAll('.calc')]
-            .slice(0, 2).map((c) => c.querySelector('[data-c="total"]').textContent));
-        check('1台を変えてもほかの台は動かない', after[1] === before, `${before} → ${after[1]}`);
-        check('変えた台だけが動く',
-            after[0] === `¥${listPrice(TIERS[2], 60).toLocaleString('ja-JP')}`, after[0]);
-        /* どの計算機で触ったのかがファネルに残ること */
-        const ev = await wp.evaluate(() => window.soFunnel.raw()
-            .filter((r) => r.name === 'calc_use').map((r) => r.where));
-        check('ファネルにどの計算機かが残る', ev.includes('genre-company'), ev.join());
+        check('サンプルページに計算機を置いていない', (await wp.locator('.calc').count()) === 0);
+        const PAGE = { 'genre-company': 'company-video.html', 'genre-service': 'service-video.html',
+            'genre-recruit': 'recruit-video.html', 'genre-ad': 'ad-video.html', 'genre-sns': 'sns-video.html',
+            'genre-event': 'exhibition-video.html', 'genre-internal': 'internal-video.html',
+            'genre-animation': 'animation-video.html', 'genre-mv': 'music-video.html' };
+        const got = await wp.locator('.sample-group').evaluateAll((els) => els.map((e) => [e.id, e.dataset.page]));
+        check('各ジャンルが自分のページを指している',
+            got.length === 9 && got.every(([id, pg]) => PAGE[id] === pg), JSON.stringify(got));
+        await wp.locator('#sample-gallery li[data-genre="genre-ad"] .sg-item').first().click();
+        await wp.waitForTimeout(300);
+        check('再生画面からジャンルのページへ行ける',
+            (await wp.locator('dialog[open] .sg-more a').getAttribute('href')) === 'ad-video.html');
+        await wp.keyboard.press('Escape');
+        await wp.waitForTimeout(200);
+        /* 他のページの works.html#genre-◯◯ から来たら、そのジャンルに絞って見せる */
+        const hp = await open(browser, { page: 'works.html#genre-event' });
+        await hp.waitForTimeout(300);
+        check('#genre-◯◯ で来たらそのジャンルだけ並ぶ',
+            (await hp.locator('#sample-gallery li:not([hidden])').count()) === 2);
+        await hp.close();
     }
 
     /* トップの料金表が料金ページと同じ段を出していること。
@@ -1925,11 +1873,11 @@ check('退職時の書面を引用していない',
                     tall: Math.round(v.clientHeight),
                 };
             }));
-        /* 2026-12-21：works.html はカードの中ではサムネイルだけを出し、押すとダイアログで再生する。
-           縦型はそのダイアログの中で1本ずつ測る（カードの中の <video> は畳んであり高さ0） */
+        /* 2026-12-21：works.html はサムネイルの一覧だけを出し、押すとダイアログで再生する。
+           縦型はそのダイアログの中で1本ずつ測る（実体の <video> は隠してあり高さ0） */
         let r = [];
         if (page === 'works.html') {
-            const minis = pg.locator('#genre-sns .sg-mini');
+            const minis = pg.locator('#sample-gallery li[data-genre="genre-sns"] .sg-item');
             const n = await minis.count();
             for (let i = 0; i < n; i++) {
                 await minis.nth(i).click();

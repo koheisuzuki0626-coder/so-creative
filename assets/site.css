@@ -2304,9 +2304,10 @@ footer { background: var(--bg-alt); border-top: 1px solid var(--line); }
 }
 
 /* ---------- サンプル一覧（2026-12-21） ----------
-   works.html の上に並べるサムネイル。押すとダイアログで再生する（assets/sample.js）。
-   .has-gallery は JS が組み立てた時だけ付く。JS が無い時はジャンル欄で従来どおり再生できる */
+   works.html のサムネイル一覧。押すとダイアログで再生する（assets/sample.js）。
+   .has-gallery は JS が一覧を組み立てた時だけ付く。JS が無い時は .sample-src がそのまま見える */
 .sg-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+.sg-filter:empty { display: none; }
 .sg-chip {
     font: inherit; font-size: .85rem; padding: 7px 14px; border-radius: 980px;
     border: 1px solid var(--line); background: transparent; color: var(--ink-dim); cursor: pointer;
@@ -2318,7 +2319,7 @@ footer { background: var(--bg-alt); border-top: 1px solid var(--line); }
     display: grid; gap: 26px 20px;
     grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
 }
-.sg-item, .sg-mini {
+.sg-item {
     font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 0;
     cursor: pointer; width: 100%; display: block;
 }
@@ -2327,7 +2328,7 @@ footer { background: var(--bg-alt); border-top: 1px solid var(--line); }
     border-radius: 12px; border: 1px solid var(--line); background: #000;
 }
 .sg-pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease, opacity .2s ease; }
-.sg-item:hover .sg-pic img, .sg-mini:hover .sg-pic img { transform: scale(1.04); opacity: .85; }
+.sg-item:hover .sg-pic img { transform: scale(1.04); opacity: .85; }
 .sg-play {
     position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px;
     border-radius: 50%; background: rgba(13,15,14,.6); border: 1px solid rgba(255,255,255,.5);
@@ -2350,37 +2351,22 @@ footer { background: var(--bg-alt); border-top: 1px solid var(--line); }
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     color: var(--ink-dim); font-size: .85rem; line-height: 1.7; margin-top: 4px;
 }
-.sg-item:focus-visible, .sg-mini:focus-visible, .sg-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
+.sg-item:focus-visible, .sg-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
 @media (max-width: 700px) {
     .sg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
     .sg-note { display: none; }
     .sg-title { font-size: .88rem; }
 }
 
-/* ジャンルのカードの中：プレイヤーと長い注釈を畳み、小さいサムネイル＋2行の注釈にする */
-.has-gallery .genre figure.sample { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 14px; align-items: start; }
-.has-gallery .genre figure.sample > .sg-mini { grid-row: span 2; }
-.has-gallery .genre figure.sample .sg-mini .sg-meta { display: none; }
-.has-gallery .genre figure.sample .sg-mini .sg-play { transform: scale(.7); }
-.has-gallery .genre figure.sample > .sample-video,
-.has-gallery .genre figure.sample > .sample-switch { display: none; }
-.has-gallery .genre figure.sample .sample-cap { margin-top: 0; }
-.has-gallery .genre figure.sample .sample-note {
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .85rem;
-}
-.has-gallery .genre .sample + .sample, .has-gallery .genre .sample[style] { margin-top: 16px !important; }
-
-/* 料金表と計算機を畳んだ入れ物 */
-.genre-fees { margin-top: 22px; border-top: 1px solid var(--line); }
-.genre-fees > summary {
-    cursor: pointer; list-style: none; padding: 14px 0 4px; font-weight: var(--w-mid); color: var(--accent-ink);
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
-}
-.genre-fees > summary::-webkit-details-marker { display: none; }
-.genre-fees > summary::before { content: "＋"; }
-.genre-fees[open] > summary::before { content: "−"; }
-.genre-fees > summary span { font-weight: 400; font-size: .82rem; color: var(--ink-dim); }
-.genre-fees > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* サンプルの実体。JS が一覧を組んだら隠す（押されたものだけダイアログへ移して見せる） */
+.has-gallery .sample-src { display: none; }
+.sample-src { display: grid; gap: 44px; }
+.sample-group-head { font-size: 1.05rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 14px; }
+.sample-group-head span { color: var(--accent-ink); font-size: .85rem; }
+.sample-group-head a { font-size: .85rem; font-weight: 400; }
+.sample-src figure.sample { max-width: 760px; }
+.sample-spec, .sample-credit { color: var(--ink-dim); font-size: .85rem; margin: 8px 0 0; }
+.sample-gallery-sec .flow-note { margin-top: 40px; }
 
 /* 再生用のダイアログ。figure ごとここへ移して、注釈は全文を出す */
 .sg-player {
@@ -2389,9 +2375,9 @@ footer { background: var(--bg-alt); border-top: 1px solid var(--line); }
 }
 .sg-player.is-vertical { width: min(440px, 94vw); }
 .sg-player::backdrop { background: rgba(0,0,0,.78); }
-.sg-player .sg-slot { padding: 18px 18px 22px; }
-.sg-player figure.sample { margin: 0; }
-.sg-player figure.sample > .sg-mini { display: none; }
+.sg-player .sg-slot { padding: 18px 18px 0; }
+.sg-more { margin: 14px 18px 22px; font-size: .9rem; }
+.sg-player figure.sample { margin: 0; max-width: none; }
 .sg-player .sample-video { border-radius: 10px; }
 .sg-player .sample-video.is-vertical { max-width: 100%; max-height: 72svh; width: auto; margin: 0 auto; }
 .sg-player .sample-note { max-width: none; }
@@ -2401,8 +2387,7 @@ footer { background: var(--bg-alt); border-top: 1px solid var(--line); }
     background: var(--bg-deep); color: var(--ink); font-size: 1.3rem; line-height: 1; cursor: pointer;
 }
 @media print {
-    .sample-gallery-sec, .sg-mini { display: none !important; }
-    .has-gallery .genre figure.sample { display: block; }
-    .has-gallery .genre figure.sample > .sample-video { display: block; }
-    .has-gallery .genre figure.sample .sample-note { display: block; -webkit-line-clamp: unset; }
+    /* 紙では一覧（JSで組んだもの）を外し、実体の一覧を刷る */
+    .sg-grid, .sg-filter { display: none !important; }
+    .has-gallery .sample-src { display: grid; }
 }

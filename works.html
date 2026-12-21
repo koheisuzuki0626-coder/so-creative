@@ -26,7 +26,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap">
-    <link rel="stylesheet" href="assets/site.css?v=08b25eed">
+    <link rel="stylesheet" href="assets/site.css?v=34464538">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -298,44 +298,30 @@
             </div>
         </section>
 
+
         <!-- 2026-12-21：サンプル一覧（サムネイル）。本人「動画部分が見にくい。サムネイルを並べて選ぶ形に」。
              中身は assets/sample.js が下のジャンル欄の figure.sample から組む（動画と注釈の置き場は1つのまま）。
              JS が無い時はこの欄ごと出さず、ジャンル欄で従来どおり再生できる -->
-        <section class="section sample-gallery-sec" id="samples" hidden>
+        <section class="section sample-gallery-sec" id="genres">
             <div class="wrap">
                 <div class="section-head">
                     <p class="eyebrow">Samples</p>
                     <h2 class="headline">サンプル一覧。</h2>
-                    <p class="body-text measure">見たいものを押すと再生します。すべて so-creative が自社でつくったサンプルで、題材の会社・商品はいずれも架空です。</p>
+                    <p class="body-text measure">見たいものを押すと再生します。すべて so-creative が自社でつくったサンプルで、題材の会社・商品はいずれも架空です。ジャンルごとの型と料金は、再生画面のリンクから各ジャンルのページで見られます。</p>
                 </div>
                 <div class="sg-filter" role="group" aria-label="ジャンルで絞り込む"></div>
                 <ul class="sg-grid" id="sample-gallery"></ul>
-            </div>
-        </section>
-
-        <section class="section section-alt">
-            <div class="wrap reveal">
-                <h2 class="headline">先にお伝えすること</h2>
-                <p class="body-text measure"><b>ここにあるのは、すべて so-creative が自社でつくったサンプルです。</b>お客様の案件の実績はまだないので、9ジャンルすべてを自分たちでつくり、尺・カット数・仕様を実測値で出しています。題材の会社・商品・サービスはいずれも架空です（アニメーションの2本目「ふたつの目」だけは、実在の地名と歴史を題材にしています）。</p>
-                <p class="body-text measure">仕様と進み方も、隠さず出しています。01 の会社紹介（59秒）は<b>着手から3日</b>で仕上がりました。自社制作でご確認の往復が無いぶんの数字で、ご依頼の場合はご確認を挟むため約4〜5週間です。そこから派生させた 06 の展示会用（15秒）は、1本目の設計と素材をそのまま使い回してつくっています。</p>
-            </div>
-        </section>
-
-            <section class="section section-alt" id="genres">
-        <div class="wrap">
-            <div class="section-head reveal">
-                <p class="eyebrow">Genres</p>
-                <h2 class="headline">サンプル動画のジャンル。</h2>
-                <p class="body-text measure">用途に合わせて、必要な映像をつくります。いずれも撮影を伴わないため、出演者の手配も撮影日の設定も発生しません。<br>各ジャンルの下に、実際につくったサンプルと、書き出したファイルを実測した仕様を載せています。</p>
-            </div>
-            <div class="genre-grid reveal-stagger">
-                <article class="genre" id="genre-company">
-                    <div class="genre-no">01</div>
-                    <h3>会社紹介</h3>
-                    <p>事業内容や理念を伝える映像。社員に出演してもらう必要がないので、役員や現場のスケジュールを押さえるところから始めなくて済みます。<br><a href="company-video.html">会社紹介動画のページで、型と料金を詳しく見る</a></p>
+                <!-- サンプルの実体（動画・注釈・実測の仕様）。置き場はここ1か所。
+                     2026-12-21 にジャンルのカード（説明・料金表・計算機）を外した（本人「ジャンル欄は消していい」）。
+                     説明と料金は各ジャンルのページと pricing.html にある。
+                     JS があれば assets/sample.js が上の一覧を組んでここを隠し、押されたものをダイアログで再生する。
+                     JS が無い時は、ここがそのまま一覧として見える。id="genre-◯◯" は他ページからのリンク先なので消さない -->
+                <div class="sample-src">
+            <div class="sample-group" id="genre-company" data-no="01" data-name="会社紹介" data-page="company-video.html">
+                <h3 class="sample-group-head"><span>01</span> 会社紹介<a href="company-video.html">会社紹介動画のページで、型と料金を詳しく見る</a></h3>
                 <!-- 会社紹介（ジャンル01）のサンプル。YouTube ではなく自前で置いている（他社の関連動画が出ない・
                      チャンネルの他の作品に飛ばない）。9.4MB・faststart なので途中から再生が始まる -->
-                <figure class="sample reveal">
+                <figure class="sample">
                     <video class="sample-video" id="sample-video" controls preload="none" playsinline
                            poster="assets/works/company-60s.jpg?v=3ad3669e"
                            src="assets/works/company-60s-telop.mp4?v=176e2436"
@@ -349,37 +335,15 @@
                     <figcaption class="sample-cap">
                         <p class="sample-title">サンプル（60秒）</p>
                         <p class="sample-note">架空の製造業を題材に、実際の進め方そのままで制作したものです。主な登場人物が2人なので竹にあたります。撮影も出演者の手配もなし。<strong>同じ映像で、ナレーションの有無を聴き比べられます</strong>（<strong>このナレーションはAI音声です。</strong>AIナレーションは全段とも料金に含まれます。人に読んでもらう場合は、松には1名ぶん含まれ、梅・竹では1名 ¥70,000〜 の追加です）。</p>
+                        <p class="sample-spec"><b>59秒 ／ 1920×1080・30fps ／ 19カット</b>（書き出したファイルを実測した値）</p>
                     </figcaption>
                 </figure>
-                <p class="genre-note"><b>59秒 ／ 1920×1080・30fps ／ 19カット</b>（書き出したファイルを実測した値）</p>
-                    <div class="genre-price-table">
-                        <p class="genre-calc-head">尺ごとの料金（1本・ナレーション込み）</p>
-                        <div class="compare-wrap" tabindex="0" role="region" aria-label="尺ごとの料金の表（横にスクロールできます）">
-                        <table class="compare">
-                            <thead><tr><th scope="col">尺（1本）</th><th scope="col">梅（人物0〜1人）</th><th scope="col">竹（人物2人まで）</th><th scope="col">松（3人以上・仕上げを作り込み）</th></tr></thead>
-                            <tbody>
-                                <tr><th scope="row">30秒</th><td>¥240,000</td><td>¥282,000</td><td>¥360,000</td></tr>
-                                <tr><th scope="row">60秒</th><td>¥360,000</td><td>¥444,000</td><td>¥600,000</td></tr>
-                                <tr><th scope="row">90秒</th><td>¥420,000</td><td>¥525,000</td><td>¥720,000</td></tr>
-                                <tr><th scope="row">3分</th><td>¥600,000</td><td>¥768,000</td><td>¥1,080,000</td></tr>
-                            </tbody>
-                        </table>
-                        </div>
-                        <p class="swipe-hint">横にスクロールすると、表の続きが見られます。</p>
-                        <p class="genre-note" style="margin-top:12px !important"><b>梅・竹はAIナレーション、松は人に読んでもらうぶん1名が含まれた額です。</b>60秒を超える動画は、1本ごとに60秒を超えた分の尺代を半額にしています（長尺割引）。ナレーションを入れない場合は1本につき ¥25,000 引き。下の計算機で、条件を変えた実額が出ます。</p>
-                    </div>
-                    <div class="genre-calc">
-                        <p class="genre-calc-head">このサンプルと同じ尺で、いくらになるか</p>
-                        <div class="calc" data-calc-len="60" data-calc-id="company" data-calc-tier="take" data-calc-where="genre-company"></div>
-                    </div>
-                </article>
-                <article class="genre" id="genre-service">
-                    <div class="genre-no">02</div>
-                    <h3>サービス紹介</h3>
-                    <p>商品やサービスの価値を短くまとめた映像。実物の撮影が難しいものや、まだ形になっていない構想段階のものでも映像にできます。<br><a href="service-video.html">サービス紹介動画のページで、型と料金を詳しく見る</a></p>
-                    <!-- 架空の業務ソフトを題材にしたサンプル。UIそのものは生成していない
+            </div>
+            <div class="sample-group" id="genre-service" data-no="02" data-name="サービス紹介" data-page="service-video.html">
+                <h3 class="sample-group-head"><span>02</span> サービス紹介<a href="service-video.html">サービス紹介動画のページで、型と料金を詳しく見る</a></h3>
+                <!-- 架空の業務ソフトを題材にしたサンプル。UIそのものは生成していない
                          （AIは画面内の文字を正しく描けない）。画面は光と角度で処理し、中身はテロップで出している -->
-                    <figure class="sample">
+                <figure class="sample">
                         <video class="sample-video" controls preload="none" playsinline
                                poster="assets/works/service-15s.jpg?v=6274d08f"
                                src="assets/works/service-15s.mp4?v=42b6103f"
@@ -389,37 +353,15 @@
                         <figcaption class="sample-cap">
                             <p class="sample-title">サンプル（15秒）</p>
                             <p class="sample-note">架空の業務ソフト「そのまま日報」を題材に制作したものです。<strong>まだ実物のないアプリを、画面を映さずに映像にしています</strong>（画面は光と角度で見せ、内容はテロップで伝えています）。現場の撮影も出演者の手配もありません。</p>
+                        <p class="sample-spec"><b>15秒 ／ 1920×1080・24fps</b>（書き出したファイルを実測した値）</p>
                         </figcaption>
                     </figure>
-                <p class="genre-note"><b>15秒 ／ 1920×1080・24fps</b>（書き出したファイルを実測した値）</p>
-                    <div class="genre-price-table">
-                        <p class="genre-calc-head">尺ごとの料金（1本・ナレーション込み）</p>
-                        <div class="compare-wrap" tabindex="0" role="region" aria-label="尺ごとの料金の表（横にスクロールできます）">
-                        <table class="compare">
-                            <thead><tr><th scope="col">尺（1本）</th><th scope="col">梅（人物0〜1人）</th><th scope="col">竹（人物2人まで）</th><th scope="col">松（3人以上・仕上げを作り込み）</th></tr></thead>
-                            <tbody>
-                                <tr><th scope="row">15秒</th><td>¥180,000</td><td>¥201,000</td><td>¥240,000</td></tr>
-                                <tr><th scope="row">30秒</th><td>¥240,000</td><td>¥282,000</td><td>¥360,000</td></tr>
-                                <tr><th scope="row">60秒</th><td>¥360,000</td><td>¥444,000</td><td>¥600,000</td></tr>
-                                <tr><th scope="row">90秒</th><td>¥420,000</td><td>¥525,000</td><td>¥720,000</td></tr>
-                            </tbody>
-                        </table>
-                        </div>
-                        <p class="swipe-hint">横にスクロールすると、表の続きが見られます。</p>
-                        <p class="genre-note" style="margin-top:12px !important"><b>梅・竹はAIナレーション、松は人に読んでもらうぶん1名が含まれた額です。</b>60秒を超える動画は、1本ごとに60秒を超えた分の尺代を半額にしています（長尺割引）。ナレーションを入れない場合は1本につき ¥25,000 引き。下の計算機で、条件を変えた実額が出ます。</p>
-                    </div>
-                    <div class="genre-calc">
-                        <p class="genre-calc-head">このサンプルと同じ尺で、いくらになるか</p>
-                        <div class="calc" data-calc-len="15" data-calc-id="service" data-calc-tier="take" data-calc-where="genre-service"></div>
-                    </div>
-                </article>
-                <article class="genre" id="genre-recruit">
-                    <div class="genre-no">03</div>
-                    <h3>採用</h3>
-                    <p>働く姿や職場の空気を伝える映像。現場の社員に出演を依頼せずに制作でき、退職や異動があっても差し替えが不要です。<br><a href="recruit-video.html">採用動画のページで、型と料金を詳しく見る</a></p>
-                    <!-- 架空の製造業を題材にした3分。36カットで、登場人物4人は
+            </div>
+            <div class="sample-group" id="genre-recruit" data-no="03" data-name="採用" data-page="recruit-video.html">
+                <h3 class="sample-group-head"><span>03</span> 採用<a href="recruit-video.html">採用動画のページで、型と料金を詳しく見る</a></h3>
+                <!-- 架空の製造業を題材にした3分。36カットで、登場人物4人は
                          全カットで同じ顔。静止画の段階で顔を揃えてから動かしている -->
-                    <figure class="sample">
+                <figure class="sample">
                         <video class="sample-video" controls preload="none" playsinline
                                poster="assets/works/recruit-3min.jpg?v=47b7c035"
                                src="assets/works/recruit-3min.mp4?v=59e2353d"
@@ -429,35 +371,13 @@
                         <figcaption class="sample-cap">
                             <p class="sample-title">サンプル（3分）</p>
                             <p class="sample-note">架空の製造業を題材に制作したものです。36カット・5章構成で、<strong>登場人物4人は全カットで同じ顔です</strong>（社員に出演を依頼していません）。社員数や残業時間といった数字は、本文と分けて白帯で出しています。人物が2人以上映るので、竹か松にあたります（人数の上限はありません）。</p>
+                        <p class="sample-spec"><b>3分（180秒） ／ 1920×1080・24fps ／ 36カット・5章構成</b>（書き出したファイルを実測した値）</p>
                         </figcaption>
                     </figure>
-                <p class="genre-note"><b>3分（180秒） ／ 1920×1080・24fps ／ 36カット・5章構成</b>（書き出したファイルを実測した値）</p>
-                    <div class="genre-price-table">
-                        <p class="genre-calc-head">尺ごとの料金（1本・ナレーション込み）</p>
-                        <div class="compare-wrap" tabindex="0" role="region" aria-label="尺ごとの料金の表（横にスクロールできます）">
-                        <table class="compare">
-                            <thead><tr><th scope="col">尺（1本）</th><th scope="col">梅（人物0〜1人）</th><th scope="col">竹（人物2人まで）</th><th scope="col">松（3人以上・仕上げを作り込み）</th></tr></thead>
-                            <tbody>
-                                <tr><th scope="row">30秒</th><td>¥240,000</td><td>¥282,000</td><td>¥360,000</td></tr>
-                                <tr><th scope="row">60秒</th><td>¥360,000</td><td>¥444,000</td><td>¥600,000</td></tr>
-                                <tr><th scope="row">90秒</th><td>¥420,000</td><td>¥525,000</td><td>¥720,000</td></tr>
-                                <tr><th scope="row">3分</th><td>¥600,000</td><td>¥768,000</td><td>¥1,080,000</td></tr>
-                            </tbody>
-                        </table>
-                        </div>
-                        <p class="swipe-hint">横にスクロールすると、表の続きが見られます。</p>
-                        <p class="genre-note" style="margin-top:12px !important"><b>梅・竹はAIナレーション、松は人に読んでもらうぶん1名が含まれた額です。</b>60秒を超える動画は、1本ごとに60秒を超えた分の尺代を半額にしています（長尺割引）。ナレーションを入れない場合は1本につき ¥25,000 引き。下の計算機で、条件を変えた実額が出ます。</p>
-                    </div>
-                    <div class="genre-calc">
-                        <p class="genre-calc-head">このサンプルと同じ尺で、いくらになるか</p>
-                        <div class="calc" data-calc-len="180" data-calc-id="recruit" data-calc-tier="matsu" data-calc-where="genre-recruit"></div>
-                    </div>
-                </article>
-                <article class="genre" id="genre-ad">
-                    <div class="genre-no">04</div>
-                    <h3>広告・CM</h3>
-                    <p>商品やキャンペーンを訴求する映像。キャストの起用もロケも不要なので、訴求違いのパターンを複数つくって出し分けることもできます。<br><a href="ad-video.html">広告・CMのページで、型と料金を詳しく見る</a></p>
-                    <!-- 架空の冷凍餃子のサンプル。調理・食卓・家族まで全部生成で、
+            </div>
+            <div class="sample-group" id="genre-ad" data-no="04" data-name="広告・CM" data-page="ad-video.html">
+                <h3 class="sample-group-head"><span>04</span> 広告・CM<a href="ad-video.html">広告・CMのページで、型と料金を詳しく見る</a></h3>
+                <!-- 架空の冷凍餃子のサンプル。調理・食卓・家族まで全部生成で、
                          キャストもロケもスタジオも使っていない。
                          9/20 に3カット→8カットへ組み直し、パッケージを足した。
                          パッケージの意匠は scripts/package.py。刷る写真と右上の
@@ -465,7 +385,7 @@
                          容器は中にトレーが入って板のように平たい袋。枕型のパウチのように
                          弧へ割り付けると大きな文字も金の縁も歪むので、面を平らと見て
                          透視だけで刷っている -->
-                    <figure class="sample">
+                <figure class="sample">
                         <video class="sample-video" controls preload="none" playsinline
                                poster="assets/works/cm-15s-taste.jpg?v=0079a81a"
                                src="assets/works/cm-15s-taste.mp4?v=ad3ac49f"
@@ -475,13 +395,13 @@
                         <figcaption class="sample-cap">
                             <p class="sample-title">サンプル1（15秒）</p>
                             <p class="sample-note">架空の冷凍餃子「こがね餃子」を題材に制作したものです。15秒を<strong>8カットで割って</strong>、冷凍の状態から食卓までをひと続きに見せています。キャストもロケもスタジオも使っていません。締めは<strong>家族の食卓にパッケージを載せて5秒</strong>。そのパッケージは、無地の袋の写真に<strong>意匠をプログラムで刷った</strong>ものです。袋に刷った焼き上がりの写真も、右上の1個も、<strong>この15秒のカットから抜いたもの</strong>です。<strong>ナレーションはテロップと同じ文言</strong>を読ませ、最後に商品名を言わせています。これも<strong>合成音声</strong>で、ナレーターは立てていません。テロップは左から書き出す動きをつけています。商品名や内容量の差し替えは刷り直すだけで済みます。同じ素材から、順番とテロップを変えて訴求違いの2本目を出すこともできます。</p>
+                        <p class="sample-spec"><b>15秒 ／ 1920×1080・24fps ／ 8カット</b>（書き出したファイルを実測した値）</p>
                         </figcaption>
                     </figure>
-                <p class="genre-note"><b>15秒 ／ 1920×1080・24fps ／ 8カット</b>（書き出したファイルを実測した値）</p>
-                    <!-- 2026-11-29：2本目に香水の3DCGを足した（本人の希望）。同日に9秒→15秒（7カット）へ差し替え。Blender で組んだもので、
+                <!-- 2026-11-29：2本目に香水の3DCGを足した（本人の希望）。同日に9秒→15秒（7カット）へ差し替え。Blender で組んだもので、
                          生成AIの絵ではない。操作は Claude に指示して行った。作業ファイルは
                          ドライブ so-creative/Blender/2026-11-29_香水瓶の紹介動画 -->
-                    <figure class="sample">
+                <figure class="sample">
                         <video class="sample-video" controls preload="none" playsinline
                                poster="assets/works/cm-15s-perfume.jpg?v=e9bd5baf"
                                src="assets/works/cm-15s-perfume.mp4?v=1870a451"
@@ -491,13 +411,13 @@
                         <figcaption class="sample-cap">
                             <p class="sample-title">サンプル2（15秒）香水・3DCG</p>
                             <p class="sample-note">架空の香水「MAISON AMBRE」を題材に制作したものです。<strong>生成AIで絵を描かせるのではなく、3DCGソフト（Blender）の中に瓶・液体・ラベル・照明・カメラを組んでいます</strong>。その操作は AI に指示して行いました。形から組んでいるので、<strong>ラベルの文字もガラスの映り込みもぶれません</strong>。カメラは2秒ごとに切り替わる7カットで、真上からの回り込み、キャップの大写し、ラベルの文字をなめる接写、ガラスを走る光の筋などを重ね、最後は正面への引きで締めています。同じ瓶のまま、角度違い・色違い・静止画の書き出しもできます。BGMと効果音は自作で、ナレーションは入れていません。</p>
+                        <p class="sample-spec"><b>15秒 ／ 1920×1080・24fps ／ 7カット ／ 音あり</b>（書き出したファイルを実測した値）</p>
                         </figcaption>
                     </figure>
-                <p class="genre-note"><b>15秒 ／ 1920×1080・24fps ／ 7カット ／ 音あり</b>（書き出したファイルを実測した値）</p>
-                    <!-- 2026-12-20：3本目に架空のゲーム会社のブランド映像を足した（本人の希望）。Higgsfield で
+                <!-- 2026-12-20：3本目に架空のゲーム会社のブランド映像を足した（本人の希望）。Higgsfield で
                          生成（映像 seedance_2_6・音楽 elevenlabs_music_v2_5）。人物は本人の写真1枚、世界は本人が
                          渡した縞模様の絵1枚を参照。ロゴは図形とフォントで描画。ドライブ「ポートフォリオ」にも同じファイル -->
-                    <figure class="sample">
+                <figure class="sample">
                         <video class="sample-video" controls preload="none" playsinline
                                poster="assets/works/cm-17s-namiji.jpg?v=69c18768"
                                src="assets/works/cm-17s-namiji.mp4?v=445c9d84"
@@ -507,36 +427,15 @@
                         <figcaption class="sample-cap">
                             <p class="sample-title">サンプル3（17秒）架空のゲーム会社・コンセプトアート風</p>
                             <p class="sample-note">架空のゲーム会社「NAMIJI GAMES」のブランド映像として制作したものです。人物の写真1枚と縞模様の絵1枚だけを手がかりに、<strong>その絵のタッチで世界ごと描き起こし</strong>、マントの旅人が駆け抜けて着地するまでを4カットで見せています。<strong>着地の瞬間にBGMの山場を合わせ</strong>、最後は白地のロゴで締めています。映像と音楽は生成AIでつくり、ロゴは図形とフォントで描いています。ナレーションは入れていません。</p>
+                        <p class="sample-spec"><b>17.5秒（本編15秒＋ロゴ2.5秒） ／ 1280×720・24fps ／ 4カット＋ロゴ ／ 音あり</b>（書き出したファイルを実測した値）</p>
                         </figcaption>
                     </figure>
-                <p class="genre-note"><b>17.5秒（本編15秒＋ロゴ2.5秒） ／ 1280×720・24fps ／ 4カット＋ロゴ ／ 音あり</b>（書き出したファイルを実測した値）</p>
-                    <div class="genre-price-table">
-                        <p class="genre-calc-head">尺ごとの料金（1本・ナレーション込み）</p>
-                        <div class="compare-wrap" tabindex="0" role="region" aria-label="尺ごとの料金の表（横にスクロールできます）">
-                        <table class="compare">
-                            <thead><tr><th scope="col">尺（1本）</th><th scope="col">梅（人物0〜1人）</th><th scope="col">竹（人物2人まで）</th><th scope="col">松（3人以上・仕上げを作り込み）</th></tr></thead>
-                            <tbody>
-                                <tr><th scope="row">15秒</th><td>¥180,000</td><td>¥201,000</td><td>¥240,000</td></tr>
-                                <tr><th scope="row">30秒</th><td>¥240,000</td><td>¥282,000</td><td>¥360,000</td></tr>
-                                <tr><th scope="row">60秒</th><td>¥360,000</td><td>¥444,000</td><td>¥600,000</td></tr>
-                            </tbody>
-                        </table>
-                        </div>
-                        <p class="swipe-hint">横にスクロールすると、表の続きが見られます。</p>
-                        <p class="genre-note" style="margin-top:12px !important"><b>梅・竹はAIナレーション、松は人に読んでもらうぶん1名が含まれた額です。</b>ナレーションを入れない場合は1本につき ¥25,000 引き。下の計算機で、条件を変えた実額が出ます。</p>
-                    </div>
-                    <div class="genre-calc">
-                        <p class="genre-calc-head">このサンプルと同じ尺で、いくらになるか</p>
-                        <div class="calc" data-calc-len="15" data-calc-id="ad" data-calc-tier="matsu" data-calc-where="genre-ad"></div>
-                    </div>
-                </article>
-                <article class="genre" id="genre-sns">
-                    <div class="genre-no">05</div>
-                    <h3>SNSショート</h3>
-                    <p>縦型の短尺映像。1本ごとに撮影が発生しないため、本数を重ねて継続的に投稿していく運用に向いています。<br><a href="sns-video.html">SNS縦型ショートのページで、型と料金を詳しく見る</a></p>
-                    <!-- 架空のコインランドリーのサンプル。1080x1920 で生成しており、
+            </div>
+            <div class="sample-group" id="genre-sns" data-no="05" data-name="SNSショート" data-page="sns-video.html">
+                <h3 class="sample-group-head"><span>05</span> SNSショート<a href="sns-video.html">SNS縦型ショートのページで、型と料金を詳しく見る</a></h3>
+                <!-- 架空のコインランドリーのサンプル。1080x1920 で生成しており、
                          16:9 を機械で縦に切り直したものではない -->
-                    <figure class="sample">
+                <figure class="sample">
                         <video class="sample-video is-vertical" controls preload="none" playsinline
                                poster="assets/works/sns-15s-vertical.jpg?v=91714e40"
                                src="assets/works/sns-15s-vertical.mp4?v=4fb6e8bb"
@@ -546,13 +445,13 @@
                         <figcaption class="sample-cap">
                             <p class="sample-title">サンプル1（15秒・縦型）コインランドリー・夜</p>
                             <p class="sample-note">架空のコインランドリー「きらら」を題材に制作したものです。<strong>はじめから縦型で組んでいます</strong>（横長の映像を機械で切り直したものではありません）。テロップも文字数も、スマホで音を出さずに見られる前提で置いています。</p>
+                        <p class="sample-spec"><b>15秒 ／ 1080×1920（縦型）・24fps</b>（書き出したファイルを実測した値）</p>
                         </figcaption>
                     </figure>
-                <p class="genre-note"><b>15秒 ／ 1080×1920（縦型）・24fps</b>（書き出したファイルを実測した値）</p>
-                    <!-- 2026-10-20：このジャンルだけサンプルを2本にした。「本数を重ねる運用に向く」
+                <!-- 2026-10-20：このジャンルだけサンプルを2本にした。「本数を重ねる運用に向く」
                          と書いているのに実例が1本では、主張の裏づけが無い。業種（コインランドリー／
                          カフェ）・時間帯（夜／朝）・音の有無を変えて、幅が見えるようにしてある -->
-                    <figure class="sample" style="margin-top:30px">
+                <figure class="sample" style="margin-top:30px">
                         <video class="sample-video is-vertical" controls preload="none" playsinline
                                poster="assets/works/sns-15s-coffee.jpg?v=799523e2"
                                src="assets/works/sns-15s-coffee.mp4?v=c0ba3202"
@@ -562,36 +461,15 @@
                         <figcaption class="sample-cap">
                             <p class="sample-title">サンプル2（15秒・縦型）コーヒースタンド・朝</p>
                             <p class="sample-note">架空のコーヒースタンド「HARU COFFEE STAND」の開店告知です。<strong>同じ縦型15秒でも、業種と時間帯が変わると組み方が変わります</strong>。こちらは3カット・音ありで、最後に店名と告知を置く形にしています。</p>
+                        <p class="sample-spec"><b>15秒 ／ 1080×1920（縦型）・24fps ／ 音あり</b>（書き出したファイルを実測した値）</p>
                         </figcaption>
                     </figure>
-                <p class="genre-note"><b>15秒 ／ 1080×1920（縦型）・24fps ／ 音あり</b>（書き出したファイルを実測した値）</p>
-                    <div class="genre-price-table">
-                        <p class="genre-calc-head">尺ごとの料金（1本・ナレーション込み）</p>
-                        <div class="compare-wrap" tabindex="0" role="region" aria-label="尺ごとの料金の表（横にスクロールできます）">
-                        <table class="compare">
-                            <thead><tr><th scope="col">尺（1本）</th><th scope="col">梅（人物0〜1人）</th><th scope="col">竹（人物2人まで）</th><th scope="col">松（3人以上・仕上げを作り込み）</th></tr></thead>
-                            <tbody>
-                                <tr><th scope="row">15秒</th><td>¥180,000</td><td>¥201,000</td><td>¥240,000</td></tr>
-                                <tr><th scope="row">30秒</th><td>¥240,000</td><td>¥282,000</td><td>¥360,000</td></tr>
-                                <tr><th scope="row">60秒</th><td>¥360,000</td><td>¥444,000</td><td>¥600,000</td></tr>
-                            </tbody>
-                        </table>
-                        </div>
-                        <p class="swipe-hint">横にスクロールすると、表の続きが見られます。</p>
-                        <p class="genre-note" style="margin-top:12px !important"><b>梅・竹はAIナレーション、松は人に読んでもらうぶん1名が含まれた額です。</b>ナレーションを入れない場合は1本につき ¥25,000 引き。下の計算機で、条件を変えた実額が出ます。</p>
-                    </div>
-                    <div class="genre-calc">
-                        <p class="genre-calc-head">このサンプルと同じ尺で、いくらになるか</p>
-                        <div class="calc" data-calc-len="15" data-calc-id="sns" data-calc-tier="take" data-calc-where="genre-sns"></div>
-                    </div>
-                </article>
-                <article class="genre" id="genre-event">
-                    <div class="genre-no">06</div>
-                    <h3>展示会・イベント</h3>
-                    <p>ブースや会場で流すループ映像。会期や出展内容に合わせた差し替えも、撮り直しなしで対応できます。<br><a href="exhibition-video.html">展示会のループ映像のページで、型と料金を詳しく見る</a></p>
-                    <!-- 01 と同じ案件の展示会用。音が出せないブースを前提に、無音・テロップ主体で
+            </div>
+            <div class="sample-group" id="genre-event" data-no="06" data-name="展示会・イベント" data-page="exhibition-video.html">
+                <h3 class="sample-group-head"><span>06</span> 展示会・イベント<a href="exhibition-video.html">展示会のループ映像のページで、型と料金を詳しく見る</a></h3>
+                <!-- 01 と同じ案件の展示会用。音が出せないブースを前提に、無音・テロップ主体で
                          別設計した1本（60秒を短く切ったものではない） -->
-                    <figure class="sample">
+                <figure class="sample">
                         <video class="sample-video" controls preload="none" playsinline muted loop
                                poster="assets/works/exhibition-15s.jpg?v=63736085"
                                src="assets/works/exhibition-15s.mp4?v=b3aa45dc"
@@ -601,12 +479,12 @@
                         <figcaption class="sample-cap">
                             <p class="sample-title">サンプル1（15秒・無音）</p>
                             <p class="sample-note">01 と同じ架空の会社の、展示会ブース用。<strong>音を出せない会場を前提に、無音でテロップだけで伝わるよう組み直しています</strong>。60秒版を短く切ったものではなく、観客も文言も別に設計した1本です。</p>
+                        <p class="sample-spec"><b>15秒（無音） ／ 1920×1080・30fps ／ 5カット</b>（書き出したファイルを実測した値）</p>
                         </figcaption>
                     </figure>
-                <p class="genre-note"><b>15秒（無音） ／ 1920×1080・30fps ／ 5カット</b>（書き出したファイルを実測した値）</p>
-                    <!-- 製品単体のブース用。ループの途中から見ても分かるよう、名乗りを3回はさむ。
+                <!-- 製品単体のブース用。ループの途中から見ても分かるよう、名乗りを3回はさむ。
                          アプリの画面は生成ではなく、作り込んだ画面（HTML）を動かしている -->
-                    <figure class="sample">
+                <figure class="sample">
                         <video class="sample-video" controls preload="none" playsinline muted loop
                                poster="assets/works/exhibition-84s-pasha.jpg?v=138bda7a"
                                src="assets/works/exhibition-84s-pasha.mp4?v=e7a57ecb"
@@ -616,36 +494,15 @@
                         <figcaption class="sample-cap">
                             <p class="sample-title">サンプル2（84秒・無音）経費精算アプリのブース用ループ</p>
                             <p class="sample-note">架空の経費精算アプリ「パシャ経費」のブースで、流し続ける前提で組んだ1本です。<strong>申請する人・承認する人・経理の人の順に24カットで見せ、名乗りを途中に3回はさんでいるので、通路で途中から見ても何のブースか分かります</strong>。アプリの画面は生成ではなく、作り込んだ画面を動かしています。</p>
+                        <p class="sample-spec"><b>84秒（無音） ／ 1920×1080・30fps ／ 24カット</b>（書き出したファイルを実測した値）</p>
                         </figcaption>
                     </figure>
-                <p class="genre-note"><b>84秒（無音） ／ 1920×1080・30fps ／ 24カット</b>（書き出したファイルを実測した値）</p>
-                    <div class="genre-price-table">
-                        <p class="genre-calc-head">尺ごとの料金（1本・ナレーション込み）</p>
-                        <div class="compare-wrap" tabindex="0" role="region" aria-label="尺ごとの料金の表（横にスクロールできます）">
-                        <table class="compare">
-                            <thead><tr><th scope="col">尺（1本）</th><th scope="col">梅（人物0〜1人）</th><th scope="col">竹（人物2人まで）</th><th scope="col">松（3人以上・仕上げを作り込み）</th></tr></thead>
-                            <tbody>
-                                <tr><th scope="row">15秒</th><td>¥180,000</td><td>¥201,000</td><td>¥240,000</td></tr>
-                                <tr><th scope="row">30秒</th><td>¥240,000</td><td>¥282,000</td><td>¥360,000</td></tr>
-                                <tr><th scope="row">60秒</th><td>¥360,000</td><td>¥444,000</td><td>¥600,000</td></tr>
-                            </tbody>
-                        </table>
-                        </div>
-                        <p class="swipe-hint">横にスクロールすると、表の続きが見られます。</p>
-                        <p class="genre-note" style="margin-top:12px !important"><b>梅・竹はAIナレーション、松は人に読んでもらうぶん1名が含まれた額です。</b>ナレーションを入れない場合は1本につき ¥25,000 引き。下の計算機で、条件を変えた実額が出ます。</p>
-                    </div>
-                    <div class="genre-calc">
-                        <p class="genre-calc-head">このサンプルと同じ尺で、いくらになるか</p>
-                        <div class="calc" data-calc-len="15" data-calc-id="event" data-calc-tier="take" data-calc-where="genre-event"></div>
-                    </div>
-                </article>
-                <article class="genre" id="genre-internal">
-                    <div class="genre-no">07</div>
-                    <h3>社内向け</h3>
-                    <p>研修、業務マニュアル、社内広報など。内容が変わったときは、該当する箇所だけを生成し直せます。<br><a href="internal-video.html">社内向け動画のページで、型と料金を詳しく見る</a></p>
-                    <!-- 架空の倉庫の安全手順。研修用なので締めのロゴを付けず、
+            </div>
+            <div class="sample-group" id="genre-internal" data-no="07" data-name="社内向け" data-page="internal-video.html">
+                <h3 class="sample-group-head"><span>07</span> 社内向け<a href="internal-video.html">社内向け動画のページで、型と料金を詳しく見る</a></h3>
+                <!-- 架空の倉庫の安全手順。研修用なので締めのロゴを付けず、
                          STEP 3 を最後まで残している -->
-                    <figure class="sample">
+                <figure class="sample">
                         <video class="sample-video" controls preload="none" playsinline
                                poster="assets/works/internal-15s.jpg?v=d50bfc84"
                                src="assets/works/internal-15s.mp4?v=30317a02"
@@ -655,39 +512,13 @@
                         <figcaption class="sample-cap">
                             <p class="sample-title">サンプル（15秒）</p>
                             <p class="sample-note">架空の倉庫の安全手順を題材に制作したものです。<strong>手順が変わったときは、その STEP のカットだけを作り直せます</strong>。現場を止めて撮影する必要がないので、細かい改訂を重ねる用途に向いています。</p>
+                        <p class="sample-spec"><b>15秒 ／ 1920×1080・24fps</b>（書き出したファイルを実測した値）</p>
                         </figcaption>
                     </figure>
-                <p class="genre-note"><b>15秒 ／ 1920×1080・24fps</b>（書き出したファイルを実測した値）</p>
-                    <div class="genre-price-table">
-                        <p class="genre-calc-head">尺ごとの料金（1本・ナレーション込み）</p>
-                        <div class="compare-wrap" tabindex="0" role="region" aria-label="尺ごとの料金の表（横にスクロールできます）">
-                        <table class="compare">
-                            <thead><tr><th scope="col">尺（1本）</th><th scope="col">梅（人物0〜1人）</th><th scope="col">竹（人物2人まで）</th><th scope="col">松（3人以上・仕上げを作り込み）</th></tr></thead>
-                            <tbody>
-                                <tr><th scope="row">15秒</th><td>¥180,000</td><td>¥201,000</td><td>¥240,000</td></tr>
-                                <tr><th scope="row">30秒</th><td>¥240,000</td><td>¥282,000</td><td>¥360,000</td></tr>
-                                <tr><th scope="row">60秒</th><td>¥360,000</td><td>¥444,000</td><td>¥600,000</td></tr>
-                                <tr><th scope="row">90秒</th><td>¥420,000</td><td>¥525,000</td><td>¥720,000</td></tr>
-                            </tbody>
-                        </table>
-                        </div>
-                        <p class="swipe-hint">横にスクロールすると、表の続きが見られます。</p>
-                        <p class="genre-note" style="margin-top:12px !important"><b>梅・竹はAIナレーション、松は人に読んでもらうぶん1名が含まれた額です。</b>60秒を超える動画は、1本ごとに60秒を超えた分の尺代を半額にしています（長尺割引）。ナレーションを入れない場合は1本につき ¥25,000 引き。下の計算機で、条件を変えた実額が出ます。</p>
-                    </div>
-                    <div class="genre-calc">
-                        <p class="genre-calc-head">このサンプルと同じ尺で、いくらになるか</p>
-                        <div class="calc" data-calc-len="15" data-calc-id="internal" data-calc-tier="take" data-calc-where="genre-internal"></div>
-                    </div>
-                </article>
-                <!-- 08 アニメーション・図解。9/19 に追加。
-                     生成AIを使っていない唯一のサンプル。文字と図形が主役の題材は
-                     AIが画面内の文字を正しく描けないため、全部プログラムで描いている。
-                     だから原価は0クレジットで、修正も1ピクセル単位で確実に効く -->
-                <article class="genre" id="genre-animation">
-                    <div class="genre-no">08</div>
-                    <h3>アニメーション・図解</h3>
-                    <p>図形と文字だけで、仕組み・手順・数字を説明する映像。実写に向かない制度案内やサービス説明も、撮影なしで形になります。地図や絵を動かして物語を見せる映像もつくれます。<br><a href="animation-video.html">図解アニメーションのページで、型と料金を詳しく見る</a></p>
-                    <figure class="sample">
+            </div>
+            <div class="sample-group" id="genre-animation" data-no="08" data-name="アニメーション・図解" data-page="animation-video.html">
+                <h3 class="sample-group-head"><span>08</span> アニメーション・図解<a href="animation-video.html">図解アニメーションのページで、型と料金を詳しく見る</a></h3>
+                <figure class="sample">
                         <video class="sample-video" controls preload="none" playsinline
                                poster="assets/works/animation-60s.jpg?v=f45c8f9d"
                                src="assets/works/animation-60s.mp4?v=0b4ea325"
@@ -697,13 +528,13 @@
                         <figcaption class="sample-cap">
                             <p class="sample-title">サンプル1（60秒）</p>
                             <p class="sample-note">架空の健康保険組合の健診案内を題材に制作したものです。このサンプルは生成AIではなく<strong>すべてプログラムで描いています</strong>。画面の中の文字や数字が正確に出せるので、制度・料金・手順の説明に向いています。尺違い（15秒版など）も同じ絵柄のまま組み替えられます。</p>
+                        <p class="sample-spec"><b>60秒 ／ 1920×1080・30fps</b>（書き出したファイルを実測した値）</p>
                         </figcaption>
                     </figure>
-                <p class="genre-note"><b>60秒 ／ 1920×1080・30fps</b>（書き出したファイルを実測した値）</p>
-                    <!-- 2026-11-25：自主制作の欄をなくし、「ふたつの目」をここへ移した（本人の希望）。
+                <!-- 2026-11-25：自主制作の欄をなくし、「ふたつの目」をここへ移した（本人の希望）。
                          地図はプログラムで描いているが、歴史の場面は生成AI。1本目（図解）とは作り方が違うので、
                          キャプションにそう書いてある。地図は国土数値情報（N03・2021年）を加工したもの。出典の表示は利用条件なので消さないこと -->
-                    <figure class="sample">
+                <figure class="sample">
                         <video class="sample-video" controls preload="none" playsinline
                                poster="assets/works/original-aichi-yinyang.jpg?v=3e2eb148"
                                src="assets/works/original-aichi-yinyang.mp4?v=ff625f4a"
@@ -713,14 +544,14 @@
                         <figcaption class="sample-cap">
                             <p class="sample-title">サンプル2：ふたつの目 ― 愛知の陰陽図（1分55秒）</p>
                             <p class="sample-note">名古屋城と岡崎城を太極図の「目」にして、愛知県の地図の上に陰陽を描きました。徳川家康の誕生から豊田の自動車づくりまでを、尾張と三河の陰陽として語る短編です。<strong>地図は行政区域のデータからプログラムで描いているので、県の形も城の位置も正確です</strong>。<strong>1本目と違い、歴史の場面8カットだけは日本画風の絵を生成AIでつくり、動画にしました</strong>。最後は、名所を本当の位置に描き込んだ絵地図で締めます。ナレーションはAI音声、BGMと効果音は自作です。「尾張と三河の境は太極図のS字に沿う」という仮説は実際に測り、<strong>沿っていないという結果もそのまま映像に入れています</strong>。史実をもとにしていますが、陰陽への当てはめは物語としての解釈です。</p>
+                        <p class="sample-spec"><b>1分55秒 ／ 1920×1080・24fps ／ 音あり</b>（書き出したファイルを実測した値）</p>
+                        <p class="sample-credit">地図：国土数値情報（行政区域データ・2021年）国土交通省 を加工して作成</p>
                         </figcaption>
                     </figure>
-                <p class="genre-note"><b>1分55秒 ／ 1920×1080・24fps ／ 音あり</b>（書き出したファイルを実測した値）</p>
-                <p class="genre-note">地図：国土数値情報（行政区域データ・2021年）国土交通省 を加工して作成</p>
-                    <!-- 2026-12-03：3本目に「焚き火」の解説動画を足した（本人の希望）。
+                <!-- 2026-12-03：3本目に「焚き火」の解説動画を足した（本人の希望）。
                          絵はすべてプログラム描画（HTML/SVG）。声は Higgsfield の音声生成。
                          数字（昼6%・夜81%・約40万年前）は元の論文と発表で確認済み -->
-                    <figure class="sample">
+                <figure class="sample">
                         <video class="sample-video" controls preload="none" playsinline
                                poster="assets/works/animation-bonfire.jpg?v=01843941"
                                src="assets/works/animation-bonfire.mp4?v=b67e248a"
@@ -730,45 +561,13 @@
                         <figcaption class="sample-cap">
                             <p class="sample-title">サンプル3：人は、なぜ火を囲むと話したくなるのか（3分4秒）</p>
                             <p class="sample-note">昔の人の暮らしと研究の数字を手がかりに、「火を囲むと話したくなるのはなぜか」を考える3分の解説です。<strong>人物・焚き火・グラフはすべてプログラムで描いていて、生成AIの絵は使っていません</strong>。「昼の会話で物語は6%、夜の焚き火では81%」のような数字も、指定どおりに画面へ出せます。ナレーションはAI音声、BGMと焚き火の音は自作です。数字は元の研究（Wiessner 2014・PNAS／Davis ほか 2025・Nature）で確かめています。</p>
+                        <p class="sample-spec"><b>3分4秒 ／ 1920×1080・30fps ／ 音あり</b>（書き出したファイルを実測した値）</p>
                         </figcaption>
                     </figure>
-                <p class="genre-note"><b>3分4秒 ／ 1920×1080・30fps ／ 音あり</b>（書き出したファイルを実測した値）</p>
-                    <div class="genre-price-table">
-                        <p class="genre-calc-head">尺ごとの料金（1本・ナレーション込み）</p>
-                        <div class="compare-wrap" tabindex="0" role="region" aria-label="尺ごとの料金の表（横にスクロールできます）">
-                        <table class="compare">
-                            <thead><tr><th scope="col">尺（1本）</th><th scope="col">梅（図解・人物0〜1人）</th><th scope="col">竹（人物2人まで）</th><th scope="col">松（3人以上・仕上げを作り込み）</th></tr></thead>
-                            <tbody>
-                                <tr><th scope="row">15秒</th><td>¥180,000</td><td>¥201,000</td><td>¥240,000</td></tr>
-                                <tr><th scope="row">30秒</th><td>¥240,000</td><td>¥282,000</td><td>¥360,000</td></tr>
-                                <tr><th scope="row">60秒</th><td>¥360,000</td><td>¥444,000</td><td>¥600,000</td></tr>
-                                <tr><th scope="row">90秒</th><td>¥420,000</td><td>¥525,000</td><td>¥720,000</td></tr>
-                                <tr><th scope="row">3分</th><td>¥600,000</td><td>¥768,000</td><td>¥1,080,000</td></tr>
-                            </tbody>
-                        </table>
-                        </div>
-                        <p class="swipe-hint">横にスクロールすると、表の続きが見られます。</p>
-                        <p class="genre-note" style="margin-top:12px !important"><b>梅・竹はAIナレーション、松は人に読んでもらうぶん1名が含まれた額です。</b>60秒を超える動画は、1本ごとに60秒を超えた分の尺代を半額にしています（長尺割引）。ナレーションを入れない場合は1本につき ¥25,000 引き。下の計算機で、条件を変えた実額が出ます。</p>
-                    </div>
-                    <div class="genre-calc">
-                        <p class="genre-calc-head">このサンプルと同じ尺で、いくらになるか</p>
-                        <div class="calc" data-calc-len="60" data-calc-id="animation" data-calc-where="genre-animation"></div>
-                    </div>
-                </article>
-                <!-- 09 ミュージックビデオ。9/19 に枠だけ作り、9/22 にサンプルを入れた。
-                     曲は鈴木さん自身のもの（権利は本人）なので公開できる。
-                     2026-10-17 に30秒のダンス版からフル尺（4分24秒）へ差し替えた。
-                     30秒版は複数カットで指が不自然に伸びていた（成果物/競合分析）。
-                     人物は Reference Element で全カット同じ2人を通し、服装は
-                     プロンプトの文言でも固定した（Element だけでは服装が保たない）。
-                     料金は計算機に乗せない。尺が3〜4分になるとMVの相場（3分で30万前後）と
-                     2倍以上離れるうえ、MVの実工数をまだ測っていないので、
-                     定価を出すと測る前に金額を宣言することになる -->
-                <article class="genre" id="genre-mv">
-                    <div class="genre-no">09</div>
-                    <h3>ミュージックビデオ</h3>
-                    <p>楽曲に合わせた映像。歌詞を出すリリックビデオや、SNS向けの縦型ショートにも対応します。撮影もロケもないので、曲さえあれば進められます。<br><a href="music-video.html">ミュージックビデオのページで、型と料金を詳しく見る</a></p>
-                    <figure class="sample">
+            </div>
+            <div class="sample-group" id="genre-mv" data-no="09" data-name="ミュージックビデオ" data-page="music-video.html">
+                <h3 class="sample-group-head"><span>09</span> ミュージックビデオ<a href="music-video.html">ミュージックビデオのページで、型と料金を詳しく見る</a></h3>
+                <figure class="sample">
                         <video class="sample-video" controls preload="none" playsinline
                                poster="assets/works/mv-full-264s.jpg?v=82459b53"
                                src="assets/works/mv-full-264s.mp4?v=53aee8e5"
@@ -778,15 +577,24 @@
                         <figcaption class="sample-cap">
                             <p class="sample-title">サンプル（4分24秒）</p>
                             <p class="sample-note">自作のオリジナル曲に合わせて制作したものです。<strong>2人は実在せず、撮影もロケもありません</strong>。4分24秒を<strong>29カット</strong>で割り、つなぎはすべてハードカットです（ディゾルブを使っていません）。<strong>この曲は拍が立っていないので、等間隔ではなく曲の変化点で切りました</strong>。いちばん音が大きくなる3分35秒に、2人が正面を向く唯一のカットを置いています。2人は全カットで同じ人物・同じ服装です。お預かりした曲でも同じ作り方で進められます。</p>
+                        <p class="sample-spec"><b>4分24秒 ／ 1920×1080・30fps</b>（書き出したファイルを実測した値）</p>
+                        <p class="sample-credit">料金は尺と構成で大きく変わるため、<strong>料金表ではなく個別にお見積りします</strong>。</p>
                         </figcaption>
                     </figure>
-                <p class="genre-note"><b>4分24秒 ／ 1920×1080・30fps</b>（書き出したファイルを実測した値）</p>
-                    <p class="genre-note">料金は尺と構成で大きく変わるため、<strong>料金表ではなく個別にお見積りします</strong>。</p>
-                </article>
             </div>
-            <p class="flow-note reveal">ここに当てはまらない用途でもご相談ください。「こういう映像がほしい」という段階からお話を伺います。</p>
-        </div>
-    </section>
+                </div>
+                <p class="flow-note">ここに当てはまらない用途でもご相談ください。「こういう映像がほしい」という段階からお話を伺います。</p>
+            </div>
+        </section>
+
+        <section class="section section-alt">
+            <div class="wrap reveal">
+                <h2 class="headline">先にお伝えすること</h2>
+                <p class="body-text measure"><b>ここにあるのは、すべて so-creative が自社でつくったサンプルです。</b>お客様の案件の実績はまだないので、9ジャンルすべてを自分たちでつくり、尺・カット数・仕様を実測値で出しています。題材の会社・商品・サービスはいずれも架空です（アニメーションの2本目「ふたつの目」だけは、実在の地名と歴史を題材にしています）。</p>
+                <p class="body-text measure">仕様と進み方も、隠さず出しています。01 の会社紹介（59秒）は<b>着手から3日</b>で仕上がりました。自社制作でご確認の往復が無いぶんの数字で、ご依頼の場合はご確認を挟むため約4〜5週間です。そこから派生させた 06 の展示会用（15秒）は、1本目の設計と素材をそのまま使い回してつくっています。</p>
+            </div>
+        </section>
+
 
 
     <!-- 9/20 に「制作サンプル」欄を差し替えた。ジャンル欄に同じ動画が並んで
