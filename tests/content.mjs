@@ -358,12 +358,14 @@ check('金額の表示は税込で揃っている',
         /架空の業務ソフト/.test(await wp.locator('#genre-service').textContent()));
     /* 2026-11-29：2本目に香水の3DCG（Blender で組んだもの）を足して2本になった */
     /* 2026-12-20：3本目に架空のゲーム会社（NAMIJI GAMES）のブランド映像を足して3本になった */
-    check('広告CMのカードにサンプルが3本ある',
-        (await wp.locator('#genre-ad .sample-video').count()) === 3);
+    /* 2026-12-22：4本目に架空の腕時計（AOGANE）のCMを足して4本になった */
+    check('広告CMのカードにサンプルが4本ある',
+        (await wp.locator('#genre-ad .sample-video').count()) === 4);
     check('広告CMのサンプルは架空の題材だと書いてある',
         /架空の冷凍餃子/.test(await wp.locator('#genre-ad').textContent())
         && /架空の香水/.test(await wp.locator('#genre-ad').textContent())
-        && /架空のゲーム会社/.test(await wp.locator('#genre-ad').textContent()));
+        && /架空のゲーム会社/.test(await wp.locator('#genre-ad').textContent())
+        && /架空の腕時計/.test(await wp.locator('#genre-ad').textContent()));
     check('香水のサンプルは生成AIの絵ではなく3DCGで組んだと書いてある',
         /3DCGソフト（Blender）/.test(await wp.locator('#genre-ad').textContent()));
     check('追加した2本も自前で配信している',
