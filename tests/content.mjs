@@ -43,12 +43,15 @@ check('閉じていても本文が読める(クローラ対策)', faqUi.every(u 
    「同じ段の中なら変わらない／段が上がれば上がる」の両方を書く */
 /* 2026-12-08 本人の決定（12-06 の「全員数える・竹松2人以上」を改めた）：数えるのは主な登場人物だけ。
    梅0〜1人、竹2人まで、松3人以上・上限なし。松は仕上げも作り込む（テイクから選び、カットごとに色と効果音）。 */
-check('人数と料金の関係を FAQ で説明している',
-    faqUi.some((u) => /梅・竹・松/.test(u.q)
-        && /主な登場人物が2人なら竹、3人以上なら松です/.test(u.a)
-        && /背景に映る人は数えません/.test(u.a)
-        && /同じ段の中なら人数で変わりません/.test(u.a)
-        && /1カットごとに複数のテイクから選び/.test(u.a)));
+/* 2026-12-22：トップの FAQ から料金の2問を外した（料金ページと三重だったため・本人「被りがないか、見やすく」）。
+   人数の決まりは料金ページで見る。トップでは表の見出しの人数だけ */
+check('人数と料金の関係を料金ページで説明している',
+    /主な登場人物が2人なら竹、3人以上なら松です/.test(pricingHtml)
+        && /背景に映る人は数えません/.test(pricingHtml)
+        && /同じ段の中なら人数で変わりません/.test(pricingHtml)
+        && /1カットごとに複数のテイクから選び/.test(pricingHtml));
+check('トップの料金表の見出しに人数がある',
+    /人物0〜1人/.test(idx) && /人物2人まで/.test(idx) && /3人以上/.test(idx));
 check('「人数では変わらない」とだけ書いていない',
     !faqUi.some((u) => /登場人物の人数そのもので料金は変わりません/.test(u.a)));
 /* 9/22：上限（松で3人）を超える場合の行き先が書いていなかった。
@@ -586,7 +589,7 @@ check('金額の表示は税込で揃っている',
            ⚠️ 1つの数字で書き直さないこと（どちらかが嘘になる）。 */
         check('引く額がモデルと合っている',
             idx.includes(`¥${PRICE.noNarration.toLocaleString('ja-JP')} を引きます`)
-            && idx.includes(`¥${PRICE.matsuToAi.toLocaleString('ja-JP')}</b> 引きです`),
+            && pricingHtml.includes(`¥${PRICE.matsuToAi.toLocaleString('ja-JP')}</b> 引きです`),
             `${PRICE.noNarration}/${PRICE.matsuToAi}`);
 
         check('トップの料金表の金額がモデルと合っている',
@@ -616,14 +619,14 @@ check('金額の表示は税込で揃っている',
     check('ヒーローもできることで書いている',
         /納品まで約4週間〜/.test(hero) && /訴求違い/.test(hero));
 }
-check('人物ナレーションの追加料金が FAQ と計算機で同じ',
-    /1名 ¥70,000〜/.test(idx) && /narrationHuman: 70000/.test(calcSrc));
+check('人物ナレーションの追加料金が料金ページと計算機で同じ',
+    /1名 ¥70,000〜/.test(pricingHtml) && /narrationHuman: 70000/.test(calcSrc));
 /* AIを有料に戻すときは、ここと計算機と文言を必ず一緒に直す */
 check('AIナレーションが計算機でも ¥0 になっている', /narrationAi: 0/.test(calcSrc));
 /* AIを込みにした代わりに、使わないときは引く。額は3か所で揃っていること */
 check('ナレーションなしの差し引きが計算機と文言で同じ',
     /noNarration: 25000/.test(calcSrc) && /−¥25,000/.test(pricingHtml)
-    && /¥25,000 を差し引き/.test(idx));
+    && /¥25,000 を引きます/.test(idx));
 
 /* 2026-09-26：@type を ["Organization", "ProfessionalService"] の配列にしたので、
    文字列一致では拾えなくなった。名古屋の事業者として正しい型で出すため */
@@ -903,6 +906,7 @@ check('「最短」に修正なしの条件が書いてある', /15秒で修正�
    公開ページに古い式が残る状態になっていた。
    「表の金額」だけでなく「文章に書いた秒単価」も突き合わせる。 */
 {
+    /* 2026-12-22：トップは秒単価を書かず料金ページへ送る形にした。旧単価が残っていないかは両方、いまの単価は料金ページで見る */
     for (const f of ['index.html', 'pricing.html']) {
         const h = readFileSync(`${ROOT}/${f}`, 'utf8');
         /* 旧モデルの秒単価（1つの段に1つの単価）が残っていないか。
@@ -917,6 +921,7 @@ check('「最短」に修正なしの条件が書いてある', /15秒で修正�
         check(`${f} に旧モデルの秒単価が残っていない`, stale.length === 0, stale.join());
         /* いまの秒単価が書いてあること */
         for (const t of TIERS) {
+            if (f === 'index.html') break;
             const want = `¥${t.perSec.toLocaleString('en-US')}`;
             check(`${f} に${t.label}の秒単価が書いてある`, h.includes(want), want);
         }
@@ -1322,7 +1327,8 @@ check('robots.txt でクロールは止めていない', /Allow: \//.test(rb) &&
        表だけだと自分の条件の額が分からず、計算機だけだと相場がつかめない。
        片方しか無いページがあると、そのページから来た人だけ情報が欠ける */
     {
-        const BOTH = ['index.html', 'pricing.html'];
+        /* 2026-12-22：トップの計算機は外した（料金ページと被るため）。トップは表＋料金ページへのボタン */
+        const BOTH = ['pricing.html'];
         for (const f of BOTH) {
             const h = readFileSync(`${ROOT}/${f}`, 'utf8');
             check(`${f} に料金表がある`,
