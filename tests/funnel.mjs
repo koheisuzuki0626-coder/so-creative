@@ -42,13 +42,13 @@ await p.close();
 {
     /* 節の到達はトップの話。計算機だけが pricing.html へ移った（2026-09-23） */
     const q = await open(browser, {});
-    const SECTIONS = ['service', 'why', 'genres', 'works', 'process', 'plans', 'faq', 'contact'];
-    /* サンプル動画の節は 4,000px 以上あって画面に 25% 入りきらない。
-       threshold で見ていると一生発火しないので rootMargin で見ている */
-    await q.locator('#genres').scrollIntoViewIfNeeded();
+    const SECTIONS = ['service', 'why', 'works', 'process', 'plans', 'faq', 'contact'];
+    /* 背の高い節は画面に 25% 入りきらないので rootMargin で見ている。
+       2026-12-22 にサンプル動画の節（#genres）を消したので、制作の流れ（#process）で見る */
+    await q.locator('#process').scrollIntoViewIfNeeded();
     await q.waitForTimeout(400);
     const seen = async () => (await rows(q)).filter((r) => r.name === 'section_view').map((r) => r.id);
-    check('背の高い節でも到達が記録される', (await seen()).includes('genres'), (await seen()).join());
+    check('背の高い節でも到達が記録される', (await seen()).includes('process'), (await seen()).join());
     await q.locator('#plans').scrollIntoViewIfNeeded();
     await q.waitForTimeout(400);
     check('料金まで来たら plans_view も残る', (await log(q)).includes('plans_view'));
@@ -72,7 +72,7 @@ await p.close();
     const idsIdx = [...fromIdx.matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
     const idsFun = [...fromFun.matchAll(/\['([a-z]+)',/g)].map((m) => m[1]);
     check('節の並びが index と funnel で一致',
-        idsIdx.length === 8 && idsIdx.join() === idsFun.join(), `${idsIdx.join()} / ${idsFun.join()}`);
+        idsIdx.length === 7 && idsIdx.join() === idsFun.join(), `${idsIdx.join()} / ${idsFun.join()}`);
 
     await q.goto(`${BASE}/funnel.html`, { waitUntil: 'networkidle' });
     const t = await q.locator('body').innerText();
@@ -80,7 +80,7 @@ await p.close();
        2か所に置くと片方だけ古くなるので、表は持たない */
     const labels = await q.locator('.step .lbl').allInnerTexts();
     check('節が段として並んでいる',
-        labels.join() === 'サイトに来た,トップを開いた,事業内容,撮影しない理由,サンプル動画,サンプル,制作の流れ,料金,条件を選んだ,相談まで進んだ',
+        labels.join() === 'サイトに来た,トップを開いた,事業内容,撮影しない理由,サンプル,制作の流れ,料金,条件を選んだ,相談まで進んだ',
         labels.join());
     check('料金より下の到達も出る', /料金より下まで読んだ人/.test(t));
     check('節の別表を持っていない', !/どこまで読んで帰ったか/.test(t));
@@ -280,9 +280,10 @@ const steps = await p.locator('.step').evaluateAll(els => els.map(e => e.querySe
    （訪問＋節6つ＋条件を選んだ＋相談まで進んだ）。
    9/24：トップを開いた人の段を足して 10段。料金ページに直接来た人は
    トップの節を通らないので、分母を分けないと「ここで落ちる」と誤って出る */
-check('10段階が数えられる', steps.length === 10, JSON.stringify(steps));
+/* 2026-12-22：トップのサンプル動画の節（#genres）を消したので 9段 */
+check('9段階が数えられる', steps.length === 9, JSON.stringify(steps));
 check('検討した人と相談した人が分かる',
-    steps[8] === '3人' && steps[9] === '1人', JSON.stringify(steps));
+    steps[7] === '3人' && steps[8] === '1人', JSON.stringify(steps));
 check('落ちた人数が一番上に出る', /2人/.test(await p.locator('.headline-num b').innerText()));
 const tbl = await p.locator('#bysec tbody tr').evaluateAll(els => els.map(e => [...e.querySelectorAll('td')].map(t => t.textContent.trim())));
 check('尺ごとの通過率が出る(値下げの判断材料)',
@@ -290,6 +291,6 @@ check('尺ごとの通過率が出る(値下げの判断材料)',
     JSON.stringify(tbl));
 check('落ちている尺に印が付く', (await p.locator('#bysec tbody tr.bad').count()) === 1);
 const bars = await p.locator('.bar').evaluateAll(els => els.map(e => e.getBoundingClientRect().width));
-check('棒に幅がある', bars.length === 10 && bars.every(w => w > 1), JSON.stringify(bars.map(Math.round)));
+check('棒に幅がある', bars.length === 9 && bars.every(w => w > 1), JSON.stringify(bars.map(Math.round)));
 await browser.close();
 report();

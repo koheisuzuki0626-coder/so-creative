@@ -1062,7 +1062,8 @@ check('「最短」に修正なしの条件が書いてある', /15秒で修正�
         const wNums = [...wk.matchAll(/サンプル(\d+)本/g)].map(m => +m[1]);
         const iNums = [...ix.matchAll(/サンプルを(\d+)本/g)].map(m => +m[1]);
         check(`works の本数表記が動画の数（${nVid}本）と揃う`, wNums.length >= 3 && wNums.every(n => n === nVid));
-        check(`トップの本数表記が works の動画の数（${nVid}本）と揃う`, iNums.length >= 1 && iNums.every(n => n === nVid));
+        /* 2026-12-22：トップの「サンプルを◯本」はジャンル欄ごと消した。書き戻したときは本数が揃っていること */
+        check(`トップの本数表記が works の動画の数（${nVid}本）と揃う`, iNums.every(n => n === nVid));
     }
     /* 2026-12-06：MV の仕様欄が「30秒・24fps」のままだった（実物は4分24秒・30fps） */
     check('MVの仕様欄が実物（4分24秒・30fps）', /4分24秒 ／ 1920×1080・30fps/.test(readFileSync(`${ROOT}/works.html`, 'utf8')));
@@ -2019,33 +2020,8 @@ for (const f of ['assets/logo-word.svg', 'assets/logo-word-dark.svg']) {
        site.css の --accent（濃地用の明るい緑）ではなく濃いほうの深緑のままでよい */
     check(`${f} にブランド色の区切りがある`, /<rect[^>]*#1c5c45/.test(t));
 }
-/* ジャンル一覧は「容器の地を 1px の隙間から覗かせて罫線にする」作りなので、
-   カードの地が無い所には罫線の色が【面として】出る。実際に2か所出ていた
-   （2026-10-06 本人の指摘）：説明が1行の項目の下に出た帯と、9個を2列に
-   並べたときの10個目の空セル。どの幅でも面が出ないことを見る。
-   ⚠️ 項目を9個から増減すると割り切れ方が崩れてここで落ちる。それが狙い。 */
-for (const w of [390, 800, 1280]) {
-    const pg = await open(browser, { page: 'index.html', width: w });
-    await pg.waitForTimeout(700);
-    const r = await pg.evaluate(() => {
-        const ul = document.querySelector('.genre-index');
-        if (!ul) return null;
-        const li = [...ul.children];
-        const gaps = li.map((x) => {
-            const a = x.querySelector('a');
-            return a ? Math.round(x.getBoundingClientRect().height - a.getBoundingClientRect().height) : 999;
-        });
-        const box = ul.getBoundingClientRect();
-        const bw = parseFloat(getComputedStyle(ul).borderRightWidth) || 0;
-        const last = li[li.length - 1].getBoundingClientRect();
-        return { n: li.length, gap: Math.max(...gaps), tail: Math.round(box.right - bw - last.right) };
-    });
-    check(`ジャンル一覧 ${w}px：カードがセルを埋めている（罫線の色が帯で出ない）`,
-        r && r.gap === 0, r && `すき間 ${r.gap}px`);
-    check(`ジャンル一覧 ${w}px：最後の行に空セルが残らない`,
-        r && Math.abs(r.tail) <= 2, r && `右端のずれ ${r.tail}px（${r.n}項目）`);
-    await pg.close();
-}
+/* トップのジャンル一覧（.genre-index）の見た目の検査は、2026-12-22 に節ごと消したので外した（本人「このページいらない」） */
+check('トップにジャンル一覧の節が無い', !/id="genres"/.test(readFileSync(`${ROOT}/index.html`, 'utf8')));
 
 /* CSS・JS の参照に、中身から出した版（?v=ハッシュ）が打ってあること。
    GitHub Pages は assets に cache-control: max-age=600 を付けるので、

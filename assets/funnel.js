@@ -143,7 +143,7 @@
            「料金を見なかった人がどこで止まったか」が分からないので、
            節ごとに1回だけ記録する。plans_view は母数として残す（既存の集計が使う）。
            並びは通過率のページ（funnel.html）の段と同じにすること */
-        const SECTIONS = ['service', 'why', 'genres', 'works', 'process', 'plans', 'faq', 'contact'];
+        const SECTIONS = ['service', 'why', 'works', 'process', 'plans', 'faq', 'contact'];
         /* そのページに実際に置かれている節だけ。
            2026-09-24：ページが分かれたので、「読まずに帰った節」と
            「そもそもそのページに無い節」を取り違えないように、一緒に送る。
