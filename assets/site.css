@@ -2391,3 +2391,128 @@ footer { background: var(--bg-alt); border-top: 1px solid var(--line); }
     .sg-grid, .sg-filter { display: none !important; }
     .has-gallery .sample-src { display: grid; }
 }
+
+/* ---------- 2026-12-23：文章を減らし、数字で見せる ---------- */
+/* カードの頭に大きな数字。本文は1行に絞る */
+.values .stat {
+    margin: 0 0 6px;
+    padding-left: 0;
+    font-size: 1rem;
+    color: var(--accent-ink);
+    letter-spacing: var(--track-mid);
+}
+.values .stat b {
+    font-size: clamp(2.2rem, 3.6vw, 3rem);
+    font-weight: var(--w-head);
+    letter-spacing: var(--track-head);
+    line-height: 1.1;
+    margin-right: 2px;
+    color: var(--ink);
+}
+.values .stat + h3 { padding-left: 0; }
+.values .stat + h3::before { display: none; }
+.values .stat ~ p:not(.stat) { padding-left: 0; }
+.values-3 .stat ~ .clink { margin-left: 0; }
+.values-stat { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 980px) { .values-stat { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .values-stat { grid-template-columns: 1fr; } }
+
+/* 工程の上の数字3つ */
+.stat-row {
+    list-style: none; margin: 28px 0 0; padding: 0;
+    display: flex; flex-wrap: wrap; gap: 12px;
+}
+.stat-row li {
+    flex: 1 1 150px;
+    padding: 18px 20px;
+    border-radius: 16px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    color: var(--accent-ink);
+    font-size: 1rem;
+}
+.stat-row b {
+    font-size: clamp(2rem, 3.2vw, 2.6rem);
+    font-weight: var(--w-head);
+    line-height: 1;
+    margin-right: 3px;
+    color: var(--ink);
+}
+.stat-row span { display: block; margin-top: 8px; font-size: .86rem; color: var(--ink-dim); }
+
+/* Before/After の補足を札3枚に */
+.ba-points {
+    list-style: none; margin: 30px 0 0; padding: 0;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+}
+.ba-points li {
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--accent);
+    font-size: .88rem;
+    color: var(--ink-dim);
+}
+.ba-points b { display: block; margin-bottom: 4px; font-size: 1.02rem; font-weight: var(--w-mid); color: var(--ink); }
+@media (max-width: 700px) { .ba-points { grid-template-columns: 1fr; } }
+
+/* 工程は広い画面で3列×2段の図にする（縦に6段だと画面3枚ぶんになっていた） */
+@media (min-width: 900px) {
+    .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .flow::before { display: none; }
+    .flow-step {
+        grid-template-columns: 1fr; gap: 0; align-content: start; align-items: start;
+        padding: 22px 24px 24px;
+        border-radius: 16px;
+        background: var(--card);
+        border: 1px solid var(--line);
+    }
+    .flow-step:has(.who.human) { border-color: rgba(121,194,161,0.45); }
+    .flow-step:last-child { padding-bottom: 24px; }
+    .flow-dot { width: 44px; height: 44px; }
+    .flow-step h3 { margin-top: 12px; }
+    .flow-step p { font-size: .95rem; }
+}
+
+
+
+/* 段の表：無料の修正回数を丸の数で */
+.dots { display: block; letter-spacing: .18em; color: var(--accent-ink); font-size: .8rem; line-height: 1.2; margin-bottom: 2px; }
+/* キャンセル料の段 */
+.cancel-steps { display: flex; gap: 4px; margin-top: 10px; }
+.cancel-steps span {
+    flex: 1; padding: 8px 10px; border-radius: 8px;
+    background: var(--accent-soft); color: var(--ink-dim); font-size: .78rem; line-height: 1.4;
+}
+.cancel-steps span:nth-child(2) { background: rgba(121,194,161,0.28); }
+.cancel-steps span:nth-child(3) { background: rgba(121,194,161,0.42); color: var(--ink-2); }
+.cancel-steps i { display: block; font-style: normal; font-size: 1.15rem; font-weight: var(--w-head); color: var(--ink); }
+
+/* 品質：出る場所 → 対策 */
+.fix-grid { list-style: none; counter-reset: fix; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fix-grid li {
+    counter-increment: fix;
+    padding: 20px 22px; border-radius: 16px;
+    background: var(--card); border: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 8px;
+}
+.fix-grid b { font-size: 1.1rem; font-weight: var(--w-mid); }
+.fix-grid b::before { content: counter(fix); display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 10px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent-ink); font-size: .8rem; }
+.fix-bad, .fix-good { font-size: .9rem; padding-left: 22px; position: relative; }
+.fix-bad { color: var(--ink-dim); }
+.fix-bad::before { content: "×"; position: absolute; left: 0; color: #d98c7a; }
+.fix-good { color: var(--ink); }
+.fix-good::before { content: "→"; position: absolute; left: 0; color: var(--accent-ink); }
+/* 品質：題材の向き不向き */
+.fit-grid { list-style: none; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.fit-grid li { padding: 20px 22px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); color: var(--ink-dim); font-size: .92rem; }
+.fit-grid b { display: block; margin-bottom: 8px; font-size: 1.05rem; color: var(--ink); font-weight: var(--w-mid); }
+.fit-grid b::before { margin-right: 8px; font-weight: 700; }
+.fit-yes { border-top: 3px solid var(--accent) !important; }
+.fit-yes b::before { content: "◯"; color: var(--accent-ink); }
+.fit-no { border-top: 3px solid #d98c7a !important; }
+.fit-no b::before { content: "×"; color: #d98c7a; }
+.fit-mid { border-top: 3px solid var(--line-strong) !important; }
+.fit-mid b::before { content: "△"; color: var(--ink-dim); }
+@media (max-width: 760px) { .fix-grid, .fit-grid { grid-template-columns: 1fr; } }
