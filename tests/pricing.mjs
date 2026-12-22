@@ -551,20 +551,11 @@ for (const [t, sec] of Object.entries(presetLens)) {
         shown === listPrice(tier, sec), `¥${shown}`);
 }
 
-/* 会社紹介のプリセットは、company-video.html に載せているサンプル
-   （59秒・登場人物2人＝竹の60秒）と同じ見積りであること。
+/* 会社紹介のプリセットは、載せているサンプル（59秒・登場人物2人＝竹の60秒）と同じ見積りであること。
    9/29 まで 90秒・竹（¥531,000）で、サンプルより ¥147,000 高く出していた。
-   同じページの本文は「よく選ばれるのは60秒・竹」と書いていた */
-{
-    const take = TIERS.find((x) => x.label === '竹');
-    const want = `¥${price(take, 60, 1).toLocaleString('en-US')}`;
-    const cv = readFileSync(`${ROOT}/company-video.html`, 'utf8');
-    check('会社紹介のプリセットが60秒・竹（載せているサンプルと同じ）',
-        presetLens.take === 60, `${presetLens.take}秒`);
-    check(`会社紹介の見積りが company-video.html の額（${want}）と揃っている`,
-        new RegExp(`60秒\\s*${want}`).test(cv) && /<b>会社紹介<\/b>60秒/.test(
-            readFileSync(`${ROOT}/pricing.html`, 'utf8')), want);
-}
+   2026-12-22：会社紹介のページを消したので、プリセットの側だけ見る */
+check('会社紹介のプリセットが60秒・竹（載せているサンプルと同じ）',
+    presetLens.take === 60 && /<b>会社紹介<\/b>60秒/.test(readFileSync(`${ROOT}/pricing.html`, 'utf8')), `${presetLens.take}秒`);
 
 /* ---- メール本文 ----
    9/19 に本文を詰めた。松でもナレーションを選べるようにしたら差し引きの行が増え、

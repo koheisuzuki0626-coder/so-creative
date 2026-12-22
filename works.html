@@ -321,18 +321,18 @@
                 <div class="section-head">
                     <p class="eyebrow">Samples</p>
                     <h2 class="headline">サンプル一覧。</h2>
-                    <p class="body-text measure">見たいものを押すと再生します。すべて so-creative が自社でつくったサンプルで、題材の会社・商品はいずれも架空です。ジャンルごとの型と料金は、再生画面のリンクから各ジャンルのページで見られます。</p>
+                    <p class="body-text measure">見たいものを押すと再生します。すべて so-creative が自社でつくったサンプルで、題材の会社・商品はいずれも架空です。料金は<a href="pricing.html">料金ページの計算機</a>で出せます。</p>
                 </div>
                 <div class="sg-filter" role="group" aria-label="ジャンルで絞り込む"></div>
                 <ul class="sg-grid" id="sample-gallery"></ul>
                 <!-- サンプルの実体（動画・注釈・実測の仕様）。置き場はここ1か所。
                      2026-12-21 にジャンルのカード（説明・料金表・計算機）を外した（本人「ジャンル欄は消していい」）。
-                     説明と料金は各ジャンルのページと pricing.html にある。
+                     料金は pricing.html にある。
                      JS があれば assets/sample.js が上の一覧を組んでここを隠し、押されたものをダイアログで再生する。
                      JS が無い時は、ここがそのまま一覧として見える。id="genre-◯◯" は他ページからのリンク先なので消さない -->
                 <div class="sample-src">
-            <div class="sample-group" id="genre-company" data-no="01" data-name="会社紹介" data-page="company-video.html">
-                <h3 class="sample-group-head"><span>01</span> 会社紹介<a href="company-video.html">会社紹介動画のページで、型と料金を詳しく見る</a></h3>
+            <div class="sample-group" id="genre-company" data-no="01" data-name="会社紹介">
+                <h3 class="sample-group-head"><span>01</span> 会社紹介</h3>
                 <!-- 会社紹介（ジャンル01）のサンプル。YouTube ではなく自前で置いている（他社の関連動画が出ない・
                      チャンネルの他の作品に飛ばない）。9.4MB・faststart なので途中から再生が始まる -->
                 <figure class="sample">
@@ -353,8 +353,8 @@
                     </figcaption>
                 </figure>
             </div>
-            <div class="sample-group" id="genre-service" data-no="02" data-name="サービス紹介" data-page="service-video.html">
-                <h3 class="sample-group-head"><span>02</span> サービス紹介<a href="service-video.html">サービス紹介動画のページで、型と料金を詳しく見る</a></h3>
+            <div class="sample-group" id="genre-service" data-no="02" data-name="サービス紹介">
+                <h3 class="sample-group-head"><span>02</span> サービス紹介</h3>
                 <!-- 架空の業務ソフトを題材にしたサンプル。UIそのものは生成していない
                          （AIは画面内の文字を正しく描けない）。画面は光と角度で処理し、中身はテロップで出している -->
                 <figure class="sample">
@@ -371,8 +371,8 @@
                         </figcaption>
                     </figure>
             </div>
-            <div class="sample-group" id="genre-recruit" data-no="03" data-name="採用" data-page="recruit-video.html">
-                <h3 class="sample-group-head"><span>03</span> 採用<a href="recruit-video.html">採用動画のページで、型と料金を詳しく見る</a></h3>
+            <div class="sample-group" id="genre-recruit" data-no="03" data-name="採用">
+                <h3 class="sample-group-head"><span>03</span> 採用</h3>
                 <!-- 架空の製造業を題材にした3分。36カットで、登場人物4人は
                          全カットで同じ顔。静止画の段階で顔を揃えてから動かしている -->
                 <figure class="sample">
@@ -389,8 +389,8 @@
                         </figcaption>
                     </figure>
             </div>
-            <div class="sample-group" id="genre-ad" data-no="04" data-name="広告・CM" data-page="ad-video.html">
-                <h3 class="sample-group-head"><span>04</span> 広告・CM<a href="ad-video.html">広告・CMのページで、型と料金を詳しく見る</a></h3>
+            <div class="sample-group" id="genre-ad" data-no="04" data-name="広告・CM">
+                <h3 class="sample-group-head"><span>04</span> 広告・CM</h3>
                 <!-- 架空の冷凍餃子のサンプル。調理・食卓・家族まで全部生成で、
                          キャストもロケもスタジオも使っていない。
                          9/20 に3カット→8カットへ組み直し、パッケージを足した。
@@ -461,8 +461,8 @@
                         </figcaption>
                     </figure>
             </div>
-            <div class="sample-group" id="genre-sns" data-no="05" data-name="SNSショート" data-page="sns-video.html">
-                <h3 class="sample-group-head"><span>05</span> SNSショート<a href="sns-video.html">SNS縦型ショートのページで、型と料金を詳しく見る</a></h3>
+            <div class="sample-group" id="genre-sns" data-no="05" data-name="SNSショート">
+                <h3 class="sample-group-head"><span>05</span> SNSショート</h3>
                 <!-- 架空のコインランドリーのサンプル。1080x1920 で生成しており、
                          16:9 を機械で縦に切り直したものではない -->
                 <figure class="sample">
@@ -495,8 +495,8 @@
                         </figcaption>
                     </figure>
             </div>
-            <div class="sample-group" id="genre-event" data-no="06" data-name="展示会・イベント" data-page="exhibition-video.html">
-                <h3 class="sample-group-head"><span>06</span> 展示会・イベント<a href="exhibition-video.html">展示会のループ映像のページで、型と料金を詳しく見る</a></h3>
+            <div class="sample-group" id="genre-event" data-no="06" data-name="展示会・イベント">
+                <h3 class="sample-group-head"><span>06</span> 展示会・イベント</h3>
                 <!-- 01 と同じ案件の展示会用。音が出せないブースを前提に、無音・テロップ主体で
                          別設計した1本（60秒を短く切ったものではない） -->
                 <figure class="sample">
@@ -528,8 +528,8 @@
                         </figcaption>
                     </figure>
             </div>
-            <div class="sample-group" id="genre-internal" data-no="07" data-name="社内向け" data-page="internal-video.html">
-                <h3 class="sample-group-head"><span>07</span> 社内向け<a href="internal-video.html">社内向け動画のページで、型と料金を詳しく見る</a></h3>
+            <div class="sample-group" id="genre-internal" data-no="07" data-name="社内向け">
+                <h3 class="sample-group-head"><span>07</span> 社内向け</h3>
                 <!-- 架空の倉庫の安全手順。研修用なので締めのロゴを付けず、
                          STEP 3 を最後まで残している -->
                 <figure class="sample">
@@ -546,8 +546,8 @@
                         </figcaption>
                     </figure>
             </div>
-            <div class="sample-group" id="genre-animation" data-no="08" data-name="アニメーション・図解" data-page="animation-video.html">
-                <h3 class="sample-group-head"><span>08</span> アニメーション・図解<a href="animation-video.html">図解アニメーションのページで、型と料金を詳しく見る</a></h3>
+            <div class="sample-group" id="genre-animation" data-no="08" data-name="アニメーション・図解">
+                <h3 class="sample-group-head"><span>08</span> アニメーション・図解</h3>
                 <figure class="sample">
                         <video class="sample-video" controls preload="none" playsinline
                                poster="assets/works/animation-60s.jpg?v=f45c8f9d"
@@ -595,8 +595,8 @@
                         </figcaption>
                     </figure>
             </div>
-            <div class="sample-group" id="genre-mv" data-no="09" data-name="ミュージックビデオ" data-page="music-video.html">
-                <h3 class="sample-group-head"><span>09</span> ミュージックビデオ<a href="music-video.html">ミュージックビデオのページで、型と料金を詳しく見る</a></h3>
+            <div class="sample-group" id="genre-mv" data-no="09" data-name="ミュージックビデオ">
+                <h3 class="sample-group-head"><span>09</span> ミュージックビデオ</h3>
                 <figure class="sample">
                         <video class="sample-video" controls preload="none" playsinline
                                poster="assets/works/mv-full-264s.jpg?v=82459b53"
@@ -656,15 +656,15 @@
                 <h2 class="f-head" id="f-genres-h">ジャンル</h2>
                 <!-- トップの Genres と同じ並び。ズレたら e2e で落ちる -->
                 <ul class="f-list" id="footer-genres">
-                    <li><a href="company-video.html">会社紹介</a></li>
-                    <li><a href="service-video.html">サービス紹介</a></li>
-                    <li><a href="recruit-video.html">採用</a></li>
-                    <li><a href="ad-video.html">広告・CM</a></li>
-                    <li><a href="sns-video.html">SNSショート</a></li>
-                    <li><a href="exhibition-video.html">展示会・イベント</a></li>
-                    <li><a href="internal-video.html">社内向け</a></li>
-                    <li><a href="animation-video.html">アニメーション・図解</a></li>
-                    <li><a href="music-video.html">ミュージックビデオ</a></li>
+                    <li><a href="#genre-company">会社紹介</a></li>
+                    <li><a href="#genre-service">サービス紹介</a></li>
+                    <li><a href="#genre-recruit">採用</a></li>
+                    <li><a href="#genre-ad">広告・CM</a></li>
+                    <li><a href="#genre-sns">SNSショート</a></li>
+                    <li><a href="#genre-event">展示会・イベント</a></li>
+                    <li><a href="#genre-internal">社内向け</a></li>
+                    <li><a href="#genre-animation">アニメーション・図解</a></li>
+                    <li><a href="#genre-mv">ミュージックビデオ</a></li>
                 </ul>
             </nav>
 

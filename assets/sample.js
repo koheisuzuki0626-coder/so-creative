@@ -75,9 +75,9 @@
         fig.replaceWith(home);
         slot.appendChild(fig);
         current = fig;
-        /* ジャンルの説明と料金は各ジャンルのページにある。そこへの道をダイアログに置く */
-        more.href = group.dataset.page;
-        more.textContent = `${group.dataset.name}の型と料金を見る →`;
+        /* 料金は料金ページの計算機にある。そこへの道をダイアログに置く */
+        more.href = 'pricing.html';
+        more.textContent = '料金を計算する →';
         dlg.classList.toggle('is-vertical', !!fig.querySelector('.sample-video.is-vertical'));
         dlg.showModal();
         const v = fig.querySelector('video');

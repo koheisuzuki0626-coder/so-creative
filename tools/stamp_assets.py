@@ -16,7 +16,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # 対象：CSS と、HTMLが直接参照している映像・ポスター。
-# ⚠️ JS には打たない。生成スクリプト（scripts/make-genre-pages.py）が
+# ⚠️ JS には打たない。（2026-12-22 に消した生成スクリプト scripts/make-genre-pages.py が）
 # script タグを完全一致で書き換えている所と、テスト6か所の正規表現が
 # 一斉に壊れる。実際に一度やって落ちた。JS は中身が滅多に変わらない。
 # ※ assets/sample.js が実行時に差し替える動画は対象外（版を打てない）。

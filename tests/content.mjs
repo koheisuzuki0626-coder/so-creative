@@ -9,11 +9,9 @@ const pwmod = (await import(PW)).default;
 const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 const browser = await pwmod.chromium.launch();
 const page = await open(browser, {});
-/* 公開16ページ。検索まわりと <b> の検査で共通に使う */
+/* 公開7ページ（用途別9枚は 2026-12-22 に消した）。検索まわりと <b> の検査で共通に使う */
 const PUBLIC_PAGES = ['index.html', 'pricing.html', 'works.html', 'about.html', 'privacy.html',
-    'copyright.html', 'quality.html', 'company-video.html', 'recruit-video.html',
-    'service-video.html', 'ad-video.html', 'sns-video.html', 'exhibition-video.html',
-    'internal-video.html', 'animation-video.html', 'music-video.html'];
+    'copyright.html', 'quality.html'];
 const idx = readFileSync(`${ROOT}/index.html`, 'utf8');
 /* 計算機は 2026-09-23 に assets/pricing.js へ切り出した。
    値（秒単価・ナレーションの増減）はそちらにある */
@@ -524,45 +522,22 @@ check('金額の表示は税込で揃っている',
         return before !== after && /narration/.test(after);
     })());
     check('差し替え前の古いナレーション版を残していない', !/company-60s\.mp4/.test(worksSrc));
-    /* 会社紹介のページでも聴き比べられる（2026-09-30）。それまではテロップ版だけで、
-       「制作サンプルのページでどうぞ」と別ページへ送っていた。料金表は
-       「ナレーション込みの額」なのに、そのページでは声入りを聴けなかった */
-    {
-        const cp = await open(browser, { page: 'company-video.html' });
-        check('会社紹介のページにもナレーションの切り替えがある', (await cp.locator('.sample-sw').count()) === 2);
-        check('会社紹介のページでも音声がAIだと書いてある',
-            /AIナレーションあり/.test(await cp.locator('.sample-switch').innerText())
-            && /このナレーションはAI音声です/.test(await cp.locator('body').innerText()));
-        const v = cp.locator('#sample-video');
-        const before = await v.getAttribute('src');
-        await cp.locator('.sample-sw', { hasText: 'ナレーションあり' }).click();
-        await cp.waitForTimeout(400);
-        const after = await v.getAttribute('src');
-        check('会社紹介のページで切り替えると音源が変わる', before !== after && /narration/.test(after), `${before} → ${after}`);
-        check('会社紹介のページが聴き比べを別ページへ送っていない',
-            !/制作サンプルのページ<\/a>でどうぞ/.test(readFileSync(`${ROOT}/company-video.html`, 'utf8')));
-        await cp.close();
-    }
     /* 人物ナレーションの額は、実績の注釈・FAQ・計算機の3か所に出る。
        どれかだけ直すとここが落ちる */
     check('人物ナレーションの値段が実績でも料金表と同じ', /1名 ¥70,000〜/.test(works));
 
     /* ---- ジャンルごとの計算機は外した（2026-12-21） ----
        本人「サンプルページの中のジャンル欄は消していい」。計算機は pricing.html（pricing.mjs が検査）、
-       ジャンルごとの料金は各ジャンルのページにある。サンプルの再生画面からそのページへ行けること */
+       ジャンルごとのページは 2026-12-22 に消した */
     {
         check('サンプルページに計算機を置いていない', (await wp.locator('.calc').count()) === 0);
-        const PAGE = { 'genre-company': 'company-video.html', 'genre-service': 'service-video.html',
-            'genre-recruit': 'recruit-video.html', 'genre-ad': 'ad-video.html', 'genre-sns': 'sns-video.html',
-            'genre-event': 'exhibition-video.html', 'genre-internal': 'internal-video.html',
-            'genre-animation': 'animation-video.html', 'genre-mv': 'music-video.html' };
-        const got = await wp.locator('.sample-group').evaluateAll((els) => els.map((e) => [e.id, e.dataset.page]));
-        check('各ジャンルが自分のページを指している',
-            got.length === 9 && got.every(([id, pg]) => PAGE[id] === pg), JSON.stringify(got));
+        /* 2026-12-22：用途別ページを消した（本人の指示）。再生画面のリンクは料金ページへ */
+        check('どのジャンルも用途別ページを指していない',
+            (await wp.locator('.sample-group[data-page]').count()) === 0);
         await wp.locator('#sample-gallery li[data-genre="genre-ad"] .sg-item').first().click();
         await wp.waitForTimeout(300);
-        check('再生画面からジャンルのページへ行ける',
-            (await wp.locator('dialog[open] .sg-more a').getAttribute('href')) === 'ad-video.html');
+        check('再生画面から料金ページへ行ける',
+            (await wp.locator('dialog[open] .sg-more a').getAttribute('href')) === 'pricing.html');
         await wp.keyboard.press('Escape');
         await wp.waitForTimeout(200);
         /* 他のページの works.html#genre-◯◯ から来たら、そのジャンルに絞って見せる */
@@ -596,7 +571,7 @@ check('金額の表示は税込で揃っている',
            同じ条件で違う額を出す状態を、3ページとも作らない */
         /* 尺ごとの料金表を載せているページは全部見る。1ページだけ古い言い方が
            残ると、そのページから来た人にだけ違う額を伝えることになる */
-        const WITH_TABLE = ['index.html', 'pricing.html', 'company-video.html', 'recruit-video.html'];
+        const WITH_TABLE = ['index.html', 'pricing.html'];
         for (const name of WITH_TABLE) {
             const html = readFileSync(`${ROOT}/${name}`, 'utf8');
             check(`${name} の料金表が「ナレーションなし」と名乗っていない`,
@@ -756,14 +731,8 @@ check('タイトルの納期が計算機の最小と同じ', idx.includes(`<titl
 check('「最短」はタイトルに出していない', !/<title>[^<]*最短/.test(idx));
 check('「最短」が実態と合う', FASTEST_WEEKS === 2 && FASTEST_WEEKS <= MIN_WEEKS);
 check('「最短」の数字がどのページでも同じ',
-    ['index.html', 'works.html', 'company-video.html', 'pricing.html'].every((f) => [...readFileSync(`${ROOT}/${f}`, 'utf8').matchAll(/最短(\d+)週間/g)].every((m) => +m[1] === FASTEST_WEEKS)));
+    ['index.html', 'works.html', 'pricing.html'].every((f) => [...readFileSync(`${ROOT}/${f}`, 'utf8').matchAll(/最短(\d+)週間/g)].every((m) => +m[1] === FASTEST_WEEKS)));
 check('「最短」に修正なしの条件が書いてある', /15秒で修正なしで済めば、最短2週間/.test(idx));
-/* ジャンルページの納期の一文は、梅〜松の幅と一致させる */
-for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['exhibition-video.html', 15], ['internal-video.html', 15],
-                        ['recruit-video.html', 90], ['service-video.html', 15], ['sns-video.html', 15], ['company-video.html', 60]]) {
-    const want = `納期は${sec}秒で${rng(sec)}`;
-    check(`${f} の納期が計算結果と一致`, readFileSync(`${ROOT}/${f}`, 'utf8').includes(want), want);
-}
 
 /* ---- <b> を入れ子にしない（2026-09-26） ----
    料金の文を差し替えたとき、既にある <b>…</b> の中に書き足してしまい、
@@ -890,69 +859,6 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
     await sd.close();
 }
 
-/* ---- タイトルの値段が、そのページが実際に薦める構成と合っているか（2026-09-28） ----
-   company-video.html のタイトルだけ梅（60秒 ¥300,000）を出していた。
-   ところが本文は「よく選ばれるのは60秒・竹（¥384,000）」と書いていて、
-   載せているサンプルも登場人物2人＝竹。検索結果で ¥300,000 を見た人が
-   そのサンプルを観ると、¥84,000 安く見積もることになる。
-   recruit-video.html は前から竹の額（90秒 ¥531,000）を出していて、
-   サンプルが4人で料金表の上限（松で3人）を超えることも本文に書いてある。
-   その形に揃えた。music-video.html はタイトルに額を出していないので対象外。 */
-{
-    /* [ファイル, タイトルに出す尺, タイトルに出す段] */
-    const LEAD = [
-        ['company-video.html',    60, '竹'],
-        ['recruit-video.html',    90, '竹'],
-        ['service-video.html',    15, '梅'],
-        ['ad-video.html',         15, '梅'],
-        ['sns-video.html',        15, '梅'],
-        ['exhibition-video.html', 15, '梅'],
-        ['animation-video.html',  60, '梅'],
-        ['internal-video.html',   15, '梅'],
-    ];
-    const yen = (n) => `¥${n.toLocaleString('en-US')}`;
-    for (const [f, sec, label] of LEAD) {
-        const h = readFileSync(`${ROOT}/${f}`, 'utf8');
-        const t = TIERS.find((x) => x.label === label);
-        const want = yen(price(t, sec, 1));
-        const head = {
-            title: (h.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '',
-            description: (h.match(/<meta name="description" content="([\s\S]*?)"/) || [])[1] || '',
-            'og:description': (h.match(/<meta property="og:description" content="([\s\S]*?)"/) || [])[1] || '',
-        };
-        /* 尺に付いた額だけを見る。本数加算の ¥65,000 のような別の額が
-           同じ文に入っているのは正しい（sns-video の description がそれ）。
-           そちらは「2本目の値段」の検査で見ている */
-        for (const [where, text] of Object.entries(head)) {
-            for (const m of text.matchAll(/(\d+)秒\s*(¥[\d,]+)/g)) {
-                check(`${f} の ${where} の「${m[1]}秒 ${m[2]}」が料金表と合っている`,
-                    Number(m[1]) === sec && m[2] === want, `期待 ${sec}秒 ${want}`);
-            }
-        }
-        /* タイトルから額が消えていないこと（消すと上のループが空回りする） */
-        check(`${f} の title が ${sec}秒・${label}（${want}）を出している`,
-            new RegExp(`${sec}秒\\s*${want}`).test(head.title), head.title);
-        /* 「よく選ばれるのは」が別の段を指していたら、タイトルとどちらかが古い */
-        const rec = h.match(/よく選ばれるのは、[^。<]*?([梅竹松])/);
-        if (rec) {
-            check(`${f} の「よく選ばれるのは」がタイトルと同じ段（${label}）`,
-                rec[1] === label, `本文 ${rec[1]} ／ タイトル ${label}`);
-        }
-    }
-    /* サンプルに映る人数が、タイトルの段で作れる人数を超えていないか。
-       超えるなら、その旨を本文に書いていること。
-       2026-12-08：梅1人まで、竹2人まで、松は上限なし（主な登場人物だけ数える） */
-    const CAP = { '梅': 1, '竹': 2, '松': Infinity };
-    for (const [f, , label] of LEAD) {
-        const h = readFileSync(`${ROOT}/${f}`, 'utf8');
-        const m = h.match(/登場人物は(\d+)人/);
-        if (!m) continue;
-        const people = Number(m[1]);
-        check(`${f} のサンプルの人数（${people}人）が ${label}（${CAP[label]}人まで）で作れる、または超える旨を書いている`,
-            people <= CAP[label] || /料金表の(?:上限|範囲)/.test(h), `${label} は ${CAP[label]}人まで`);
-    }
-}
-
 /* ---- 「会社紹介」と名指しで出す額を1つに揃える（2026-09-29） ----
    同じ「会社紹介」に4つの額が付いていた。
      ¥195,000  pricing.html のタイトル（30秒・梅）
@@ -965,7 +871,7 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
     const want = `¥${price(TIERS.find((x) => x.label === '竹'), 60, 1).toLocaleString('en-US')}`;
     /* 「会社紹介…¥N」と名指しで書いている箇所。表の行や、本数加算の説明は対象外
        （そちらは尺ごと・差額ごとの額で、会社紹介1本の値段ではない） */
-    for (const f of ['pricing.html', 'company-video.html', 'index.html']) {
+    for (const f of ['pricing.html', 'index.html']) {
         const h = readFileSync(`${ROOT}/${f}`, 'utf8');
         for (const m of h.matchAll(/会社紹介(?:動画)?(?:は|の)?\s*(\d+)秒\s*(¥[\d,]+)/g)) {
             check(`${f} の「会社紹介${m[1]}秒 ${m[2]}」が載せている動画の見積り（60秒 ${want}）と同じ`,
@@ -978,15 +884,8 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
     check('会社紹介のプリセットが 60秒・竹 で、表示と data-len が一致している',
         !!pre && pre[1] === 'take' && pre[2] === '60' && pre[3] === '60',
         pre ? `${pre[1]} data-len=${pre[2]} 表示${pre[3]}秒` : '見つからない');
-    /* 展示会ページの「会社紹介◯秒・段」も揃えておく */
-    const ex = readFileSync(`${ROOT}/exhibition-video.html`, 'utf8');
-    const exm = ex.match(/会社紹介(\d+)秒・([梅竹松])/);
-    if (exm) {
-        check('exhibition-video.html の「会社紹介」が 60秒・竹',
-            exm[1] === '60' && exm[2] === '竹', `${exm[1]}秒・${exm[2]}`);
-    }
     /* 90秒を会社紹介の定番として書き戻していないか */
-    for (const f of ['index.html', 'pricing.html', 'company-video.html']) {
+    for (const f of ['index.html', 'pricing.html']) {
         const h = readFileSync(`${ROOT}/${f}`, 'utf8')
             /* 訂正のメモそのものは、外した言い方を引用してよい */
             .replace(/2026-09-29：[\s\S]*?-->/g, '');
@@ -1031,22 +930,6 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
     }
 }
 
-/* ---- 実測の節（サンプル動画の説明欄）---- 
-   2026-10-13 に足したとき、生成スクリプトの2行が重複していて
-   【同じ節が2回出る】状態のまま公開されていた（翌日に発見）。
-   出力を見れば分かるのに、テストが節の有無しか見ていなかった。
-   ⚠️ 「ある」ではなく「1回だけある」を見ること。 */
-{
-    const GEN = ['service-video.html', 'ad-video.html', 'sns-video.html',
-        'exhibition-video.html', 'internal-video.html', 'animation-video.html',
-        'music-video.html'];
-    for (const f of GEN) {
-        const h = readFileSync(`${ROOT}/${f}`, 'utf8');
-        const n = (h.match(/class="section measured"/g) || []).length;
-        check(`${f} に実測の節が1つだけある`, n === 1, String(n));
-    }
-}
-
 /* ---- 定額の部分は「企画・構成費」と呼ぶ（2026-09-29） ----
    「基本料金 ¥180,000」だと、動画の前にまず18万かかるように読める。
    中身（ヒアリング・構成案・絵コンテ・進行）が名前で分かるようにした。
@@ -1070,17 +953,14 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
    まとめて頼んで安くなるのは、段にも尺にもよらず1本につき ¥25,000
    （基本料金 ¥90,000 − 本数加算 ¥65,000）だけ。 */
 {
-    const PAGES = ['index.html', 'company-video.html', 'recruit-video.html', 'service-video.html',
-        'ad-video.html', 'sns-video.html', 'exhibition-video.html', 'internal-video.html',
-        'animation-video.html'];
+    const PAGES = ['index.html'];
     /* 2本目を ¥65,000 だと言い切る形。式の一部として出すぶんには問題ない */
     const WRONG = [
         /2本目[^。<]{0,12}は\s*(?:1本\s*)?¥65,000\s*(?:です|。|<)/,
         /2本目[^。<]{0,12}が\s*¥65,000/,
         /(?:追加|短尺|STEP[^。<]{0,8})[^。<]{0,20}1本\s*¥65,000/,
         /1本\s*¥65,000\s*で(?:出せ|済み)/,
-        /尺の料金[がは][^。<]{0,10}かから/,
-    ];
+        /尺の料金[がは][^。<]{0,10}かから/];
     for (const f of PAGES) {
         const html = readFileSync(`${ROOT}/${f}`, 'utf8')
             /* 訂正の記録そのものは、間違った言い方を引用してよい */
@@ -1104,16 +984,7 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
     const add = (label, addSec) =>
         PRICE.perExtra + TIERS.find((x) => x.label === label).perSec * addSec;
     const WANT = [
-        ['index.html', add('梅', 30)],
-        ['company-video.html', add('竹', 15)],
-        ['recruit-video.html', add('竹', 30)],
-        ['service-video.html', add('梅', 15)],
-        ['ad-video.html', add('梅', 15)],
-        ['sns-video.html', add('梅', 15)],
-        ['exhibition-video.html', add('竹', 15)],
-        ['internal-video.html', add('梅', 30)],
-        ['animation-video.html', add('梅', 15)],
-    ];
+        ['index.html', add('梅', 30)]];
     const yen = (n) => `¥${n.toLocaleString('en-US')}`;
     for (const [f, want] of WANT) {
         const html = readFileSync(`${ROOT}/${f}`, 'utf8');
@@ -1150,7 +1021,7 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
    納品が3日だと読めた。数字を出すなら、条件も同じ場所に置く */
 {
     const QUALIFIER = /自社|サンプル/;
-    for (const f of ['index.html', 'works.html', 'company-video.html']) {
+    for (const f of ['index.html', 'works.html']) {
         const html = readFileSync(`${ROOT}/${f}`, 'utf8');
         const bad = [];
         for (const m of html.matchAll(/3日/g)) {
@@ -1168,8 +1039,7 @@ for (const [f, sec] of [['ad-video.html', 15], ['animation-video.html', 60], ['e
         && /人の声を入れないなら −¥70,000/.test(readFileSync(`${ROOT}/pricing.html`, 'utf8')));
     /* 2026-12-08：数えるのは主な登場人物だけ。会社紹介のサンプルは主な登場人物2人＝竹（背景の人は数えない） */
     check('会社紹介サンプルは「主な登場人物が2人なので竹」と書いている',
-        /主な登場人物が2人なので竹/.test(readFileSync(`${ROOT}/works.html`, 'utf8'))
-        && /主な登場人物が2人なので料金表の<b>竹/.test(readFileSync(`${ROOT}/company-video.html`, 'utf8')));
+        /主な登場人物が2人なので竹/.test(readFileSync(`${ROOT}/works.html`, 'utf8')));
     /* 2026-12-06：BGMは音源サイトも使う（本人の決定）。契約書 第6条の3 ③ と食い違わないこと */
     {
         const cr = readFileSync(`${ROOT}/copyright.html`, 'utf8');
@@ -1313,10 +1183,7 @@ check('robots.txt でクロールは止めていない', /Allow: \//.test(rb) &&
 
     /* スマホのブラウザが上下に敷く色。地と違うと、スクロールの上下端に
        別の色の帯が出て「読み込みに失敗した」ように見える */
-    const PUB = ['index.html', 'pricing.html', 'works.html', 'about.html', 'privacy.html', 'copyright.html', 'quality.html',
-        'company-video.html', 'recruit-video.html', 'service-video.html', 'ad-video.html',
-        'sns-video.html', 'exhibition-video.html', 'internal-video.html',
-        'animation-video.html', 'music-video.html'];
+    const PUB = ['index.html', 'pricing.html', 'works.html', 'about.html', 'privacy.html', 'copyright.html', 'quality.html'];
     for (const f of PUB) {
         const h = readFileSync(`${ROOT}/${f}`, 'utf8');
         const tc = (h.match(/name="theme-color" content="([^"]*)"/) || [])[1];
@@ -1333,10 +1200,7 @@ check('robots.txt でクロールは止めていない', /Allow: \//.test(rb) &&
    同じ言葉で別の場所へ飛んでいた。言葉と行き先を結び直したので、戻ったら落とす。
    #works は「写真1枚から」という別の節。呼び分けること */
 {
-    const PUB = ['index.html', 'pricing.html', 'works.html', 'about.html', 'privacy.html', 'copyright.html', 'quality.html',
-        'company-video.html', 'recruit-video.html', 'service-video.html', 'ad-video.html',
-        'sns-video.html', 'exhibition-video.html', 'internal-video.html',
-        'animation-video.html', 'music-video.html'];
+    const PUB = ['index.html', 'pricing.html', 'works.html', 'about.html', 'privacy.html', 'copyright.html', 'quality.html'];
     for (const f of PUB) {
         const h = readFileSync(`${ROOT}/${f}`, 'utf8');
         const bad = [...h.matchAll(/<a[^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/g)]
@@ -1397,10 +1261,7 @@ check('robots.txt でクロールは止めていない', /Allow: \//.test(rb) &&
 {
     /* 2026-09-24：ジャンルごとのページを7つ足した（用途別で検索の受け皿にする）。
        ここに並べたページは、noindex の付け外しも計測も足並みをそろえる */
-    const PUBLIC = ['index.html', 'pricing.html', 'works.html', 'about.html', 'privacy.html', 'copyright.html', 'quality.html',
-        'company-video.html', 'recruit-video.html', 'service-video.html', 'ad-video.html',
-        'sns-video.html', 'exhibition-video.html', 'internal-video.html',
-        'animation-video.html', 'music-video.html'];
+    const PUBLIC = ['index.html', 'pricing.html', 'works.html', 'about.html', 'privacy.html', 'copyright.html', 'quality.html'];
     const INTERNAL = ['funnel.html'];
     const robotsOf = async (f) => {
         const h = await (await page.request.get(`${BASE}/${f}`)).text();
@@ -1461,9 +1322,7 @@ check('robots.txt でクロールは止めていない', /Allow: \//.test(rb) &&
        表だけだと自分の条件の額が分からず、計算機だけだと相場がつかめない。
        片方しか無いページがあると、そのページから来た人だけ情報が欠ける */
     {
-        const BOTH = ['index.html', 'pricing.html', 'company-video.html', 'recruit-video.html',
-            'service-video.html', 'ad-video.html', 'sns-video.html',
-            'exhibition-video.html', 'internal-video.html', 'animation-video.html'];
+        const BOTH = ['index.html', 'pricing.html'];
         for (const f of BOTH) {
             const h = readFileSync(`${ROOT}/${f}`, 'utf8');
             check(`${f} に料金表がある`,
@@ -1477,10 +1336,6 @@ check('robots.txt でクロールは止めていない', /Allow: \//.test(rb) &&
             check(`${f} が funnel.js を二重に読んでいない`,
                 (h.match(/<script[^>]+src="assets\/funnel\.js"/g) || []).length === 1);
         }
-        /* ミュージックビデオは料金表の対象外。どちらも置かない */
-        const mv = readFileSync(`${ROOT}/music-video.html`, 'utf8');
-        check('music-video.html はどちらも置かない',
-            !/<tr><th scope="row">(15秒|30秒)<\/th>/.test(mv) && !/class="calc[ "]/.test(mv));
 
         /* works.html は8ジャンルとも表と計算機が並ぶ。額はモデルから出す */
         const w = readFileSync(`${ROOT}/works.html`, 'utf8');
@@ -1508,93 +1363,18 @@ check('robots.txt でクロールは止めていない', /Allow: \//.test(rb) &&
         }
     }
 
-    /* ---- 用途別のページ（2026-09-24 に7つ足した） ----
-       9ジャンルのうち専用ページがあるのは会社紹介と採用だけで、
-       残り7つは works.html のアンカーだった。地域×用途の検索で
-       当たるページが無かったので、1用途1ページにした。
-       つくるのは scripts/make-genre-pages.py。手で7ページを直さない */
+    /* ---- 用途別のページは消した（2026-12-22・本人の指示） ----
+       9枚と生成スクリプトを消し、ジャンルへのリンクは works.html#genre-◯◯ に付け替えた。
+       消したページへのリンクが残ると、押した人が 404 に着く */
     {
-        const GENRE_PAGES = [
-            ['service-video.html', 'genre-service', false],
-            ['ad-video.html', 'genre-ad', false],
-            ['sns-video.html', 'genre-sns', false],
-            ['exhibition-video.html', 'genre-event', false],
-            ['internal-video.html', 'genre-internal', false],
-            ['animation-video.html', 'genre-animation', false],
-            /* ミュージックビデオは料金表の対象外なので、表も計算機も置かない */
-            ['music-video.html', 'genre-mv', true],
-        ];
-        const worksSrcNow = readFileSync(`${ROOT}/works.html`, 'utf8');
-        for (const [file, anchor, noPrice] of GENRE_PAGES) {
-            const h = readFileSync(`${ROOT}/${file}`, 'utf8');
-            check(`${file} に h1 が1つある`,
-                (h.match(/<h1[^>]*>/g) || []).length === 1);
-            check(`${file} の canonical が自分を指している`,
-                h.includes(`<link rel="canonical" href="https://koheisuzuki0626-coder.github.io/so-creative/${file}">`));
-            check(`${file} に構造化データがある`,
-                /"@type": "Service"/.test(h) && /"@type": "VideoObject"/.test(h)
-                && /"@type": "BreadcrumbList"/.test(h));
-            /* 2026-11-30：商圏は全国。名古屋は拠点として書くだけで、地域に絞った書き方はしない */
-            check(`${file} が地域を絞っていない`, !/名古屋・愛知|愛知・岐阜・三重/.test(h)
-                && !/"AdministrativeArea"/.test(h), (h.match(/名古屋・愛知|愛知・岐阜・三重/) || [''])[0]);
-            check(`${file} が拠点（名古屋市）を書いている`, /名古屋市/.test(h));
-            check(`${file} がサンプルのページへ戻れる`,
-                h.includes(`href="works.html#${anchor}"`));
-            check(`works.html の ${anchor} から ${file} へ行ける`,
-                new RegExp(`id="${anchor}"[\\s\\S]{0,900}?href="${file}"`).test(worksSrcNow));
-            check(`${file} が計測している`,
-                /<script[^>]+src="assets\/funnel\.js"/.test(h));
-            if (noPrice) {
-                check(`${file} は料金表を置かない`,
-                    !/<table class="compare">[\s\S]*?¥/.test(h.split('<h2 class="headline">料金</h2>')[1] || '')
-                    && /個別にお見積り/.test(h));
-                check(`${file} は計算機を置かない`, !/class="calc"/.test(h));
-            } else {
-                check(`${file} に計算機がある`,
-                    /<div class="calc" data-calc-len="(\d+)"/.test(h)
-                    && /<script[^>]+src="assets\/pricing\.js"/.test(h));
-                check(`${file} の料金表がナレーション込みだと書いている`,
-                    /この表はナレーション込みの額です/.test(h)
-                    && !/ナレーションなし）<\/th>/.test(h));
-                /* 表の額は基本料金＋秒単価×尺。手で打ち直すとここで落ちる */
-                const rows = [...h.matchAll(
-                    /<tr><th scope="row">(15秒|30秒|60秒|90秒|3分)<\/th>((?:<td>[^<]*<\/td>){3})<\/tr>/g)];
-                const S = { '15秒': 15, '30秒': 30, '60秒': 60, '90秒': 90, '3分': 180 };
-                check(`${file} の料金表がモデルと合っている`,
-                    rows.length >= 3 && rows.every((m) => {
-                        const cells = [...m[2].matchAll(/<td>([^<]*)<\/td>/g)].map((x) => x[1]);
-                        return TIERS.every((t, i) => cells[i]
-                            === `¥${listPrice(t, S[m[1]]).toLocaleString('ja-JP')}`);
-                    }), `${rows.length}段`);
-            }
-        }
-        /* ---- 用途から選ぶ帯（2026-09-24） ----
-           用途別のページどうしが互いに繋がっていること。1ページでも外れると、
-           そこから他の用途へ行けないうえ、検索側から見ても孤立する */
-        const USES = ['company-video.html', 'recruit-video.html', 'service-video.html',
-            'ad-video.html', 'sns-video.html', 'exhibition-video.html',
-            'internal-video.html', 'animation-video.html', 'music-video.html'];
-        for (const f of USES) {
-            const h = readFileSync(`${ROOT}/${f}`, 'utf8');
-            const bar = (h.match(/<div class="nav-uses">([\s\S]*?)<\/div>/) || [])[1] || '';
-            const hrefs = [...bar.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-            check(`${f} のヘッダーに用途の帯がある`, hrefs.length === 9, `${hrefs.length}件`);
-            check(`${f} の帯が9つの用途をすべて指している`,
-                USES.every((u) => hrefs.includes(u)), hrefs.join());
-            /* いま見ているページに aria-current が1つだけ付いていること */
-            const cur = [...bar.matchAll(/href="([^"]+)" aria-current="page"/g)].map((m) => m[1]);
-            check(`${f} の帯が現在地を示している`,
-                cur.length === 1 && cur[0] === f, cur.join());
-            /* 折り返しの指定は帯を持つページだけ。全体に掛けると
-               幅900px のトップでナビが折り返して CTA に重なる */
-            check(`${f} のナビに has-uses が付いている`,
-                /<nav id="nav" class="has-uses">/.test(h));
-        }
-
-        /* 手で書き足すと骨組みがズレるので、つくり手が残っていること */
-        check('ジャンルのページをつくる手順が残っている',
-            existsSync(`${ROOT}/scripts/make-genre-pages.py`)
-            && existsSync(`${ROOT}/scripts/genre_data.py`));
+        const GONE = ['company', 'recruit', 'service', 'ad', 'sns', 'exhibition', 'internal', 'animation', 'music']
+            .map((g) => `${g}-video.html`);
+        check('用途別ページが残っていない', GONE.every((g) => !existsSync(`${ROOT}/${g}`)));
+        check('生成スクリプトが残っていない',
+            !existsSync(`${ROOT}/scripts/make-genre-pages.py`) && !existsSync(`${ROOT}/scripts/genre_data.py`));
+        const linkers = [...PUBLIC_PAGES, 'funnel.html', 'sitemap.xml', 'assets/sample.js']
+            .filter((f) => GONE.some((g) => readFileSync(`${ROOT}/${f}`, 'utf8').includes(g)));
+        check('消した用途別ページへのリンクがどこにも無い', linkers.length === 0, linkers.join());
     }
 
     /* 切り替えの手順を書いた場所が消えていないこと。消えると順番を思い出せない */
@@ -1861,9 +1641,8 @@ check('退職時の書面を引用していない',
    直し方は「高さの上限から幅を逆算して max-width に入れる」。幅だけを縛る。 */
 {
     for (const [page, w, h] of [
-        ['sns-video.html', 390, 844], ['sns-video.html', 375, 667],
-        ['sns-video.html', 430, 932], ['works.html', 390, 844],
-        ['works.html', 320, 568], ['sns-video.html', 1280, 900]]) {
+        ['works.html', 375, 667], ['works.html', 430, 932],
+        ['works.html', 390, 844], ['works.html', 320, 568]]) {
         const pg = await open(browser, { page, width: w, height: h, mobile: w < 700 });
         const measure = () => pg.evaluate(() => [...document.querySelectorAll('.sample-video.is-vertical')]
             .filter((v) => v.clientHeight > 0)

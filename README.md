@@ -95,7 +95,7 @@ node scripts/set-site-url.mjs https://xxx.github.io/    # github.io へ(CNAME �
 | `quality.html` | **AI動画の品質**（2026-09-26 追加）。AIっぽさが出る4か所と避け方、向かない題材、社内稟議に添える根拠 |
 | `copyright.html` | **AI動画の権利**（2026-09-25 追加）。著作権の帰属と、言い切れない2点 |
 | `privacy.html` | プライバシーポリシー |
-| 用途別9枚 | `company-video` / `recruit-video` / `service-video` / `ad-video` / `sns-video` / `exhibition-video` / `internal-video` / `animation-video` / `music-video`。`scripts/make-genre-pages.py` が `company-video.html` を骨組みに生成する（MV だけ料金表の対象外） |
+| （用途別9枚） | 2026-12-22 に削除。ジャンルへのリンクは `works.html#genre-◯◯`（サンプル集の各ジャンル欄）に付け替えた |
 
 ページを1枚足すときに一緒に直すもの（どれか1つ忘れると検査が落ちる）:
 
