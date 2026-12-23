@@ -438,6 +438,10 @@ check('金額の表示は税込で揃っている',
         (els) => els.map((e) => e.id));
     check('サンプルの無いジャンルが1つも無い', noSample.length === 0, noSample.join(','));
     check('ジャンルが9つある', (await wp.locator('.sample-group').count()) === 9);
+    /* 2026-12-24：題名の有る無しが混ざっていたので、全部に付けた（本人の希望） */
+    check('一覧のサムネイル全部に題名が付いている',
+        (await wp.locator('#sample-gallery .sg-item .sg-title').count())
+        === (await wp.locator('#sample-gallery .sg-item').count()));
     check('一覧のサムネイルが動画の本数と同じ',
         (await wp.locator('#sample-gallery .sg-item').count())
         === (await wp.locator('.sample-group .sample-video').count()));
