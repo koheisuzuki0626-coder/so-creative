@@ -416,8 +416,11 @@ check('金額の表示は税込で揃っている',
         && /poster="assets\/works\/internal-15s\.jpg(\?v=[0-9a-f]+)?"/.test(worksSrc));
     /* 03 採用の3分版（2026-09-17 追加）。他のサンプルが15秒〜60秒なので、
        尺が違うことが分かる書き方になっていること */
-    check('採用のカードにサンプルがある',
-        (await wp.locator('#genre-recruit .sample-video').count()) === 1);
+    /* 2026-12-24：2本目に架空の水道工事会社の30秒を足して2本になった */
+    check('採用のカードにサンプルが2本ある',
+        (await wp.locator('#genre-recruit .sample-video').count()) === 2);
+    check('採用の30秒は会社名も数字も架空だと書いてある',
+        /架空の水道工事会社[\s\S]*数字も架空/.test(await wp.locator('#genre-recruit').textContent()));
     check('採用のサンプルは架空の題材だと書いてある',
         /架空の製造業/.test(await wp.locator('#genre-recruit').textContent()));
     check('採用のサンプルは3分だと書いてある',
