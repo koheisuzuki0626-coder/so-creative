@@ -408,7 +408,10 @@ check('金額の表示は税込で揃っている',
             return ok.length === 2 && ok.every(Boolean);
         })());
     check('社内向けのカードにサンプルがある',
-        (await wp.locator('#genre-internal .sample-video').count()) === 1);
+        (await wp.locator('#genre-internal .sample-video').count()) === 2);
+    /* 2026-12-24：2本目に熱中症の初動の60秒を足して2本になった */
+    check('社内向けの2本目は現場も人物も架空で、実際の手順は別だと書いてある',
+        /架空の建設現場[\s\S]*現場も人物も架空[\s\S]*自社の手順書/.test(await wp.locator('#genre-internal').textContent()));
     check('社内向けのサンプルは架空の題材だと書いてある',
         /架空の倉庫/.test(await wp.locator('#genre-internal').textContent()));
     check('さらに追加した2本も自前で配信している',
