@@ -184,11 +184,11 @@ const sumLens = (lens) => lens.reduce((a, b) => a + b, 0);
 /* 本ごとの尺 lens と、本ごとのナレーション modes から、支払う額 */
 export const payModes = (t, lens, modes) =>
     priceModes(t, sumLens(lens), modes) - longDiscount(t, lens);
-/* 初回割引（assets/pricing.js の PROMO）。長尺割引とは重ねない。
-   20% は割引前の式にかけ、長尺割引後の額と比べて安いほう */
+/* 初回割引（assets/pricing.js の PROMO）。2026-12-24：長尺割引を引いた後の額から、
+   尺によらず一律20%（商談で「初回は一律20%オフ」と言い切るため） */
 export const PROMO_RATE = 0.2;
 export const promoPay = (t, lens, modes) =>
-    Math.min(payModes(t, lens, modes), Math.round(priceModes(t, sumLens(lens), modes) * (1 - PROMO_RATE)));
+    Math.round(payModes(t, lens, modes) * (1 - PROMO_RATE));
 /* 式の額（割引前）。採算（時間単価の下限）の検査はこちらで見る */
 export const basePrice = (t, sec, n, nar = 'ai') => priceModes(t, sec, sameModes(n, nar));
 /* 支払う額。sec 秒を n 本に、計算機の pick() と同じ割り方で割ったもの。

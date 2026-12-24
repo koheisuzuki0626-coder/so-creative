@@ -143,15 +143,15 @@ const track = window.soTrack || (() => {});
            合計の下に「初回は20%引きでいくら」を1行添えるだけ。
            受注ゼロのうちに定価を崩すと戻せないので、値引きは期間で区切る。
            期限を過ぎたら行ごと消える（消し忘れても嘘の値引きを出さない）。
-           20%引くと式の工数で割った時給は下限の8割（最低 ¥16,382/h）になるが、
+           20%引くと式の工数で割った時給は下限の約67%（最低 約¥13,400/h・長尺割引と重なる端の組み合わせ）になるが、
            式の工数は実測の3〜4倍重いので、実際の時給はそれより高い。
            pricing.html の告知と make_doc.py の --初回割引 も同じ額・同じ期限にすること */
         /* 2026-11-30：期限は未定（本人の決定）。決めたら until に 'YYYY-MM-DD' を入れれば、その日の後は行ごと消える */
         const PROMO = { rate: 0.2, until: null, label: '終了時期は未定' };
         const promoOn = () => !PROMO.until || Date.now() <= new Date(`${PROMO.until}T23:59:59+09:00`).getTime();
-        /* 長尺割引とは重ねない（2026-12-11）。20% は割引前の式の額にかけ、
-           長尺割引後の額より安いときだけ行を出す */
-        const promoPrice = (listTotal) => Math.round(listTotal * (1 - PROMO.rate));
+        /* 2026-12-24（本人の決定）：長尺割引を引いた後の額から、尺によらず一律20%引き。
+           商談で「初回は一律20%オフ」と言い切れるようにするため（12-11〜12-23 は重ねず安いほうだった） */
+        const promoPrice = (total) => Math.round(total * (1 - PROMO.rate));
         /* 合計は選択肢に無い秒数になりうる（120+90=210秒など）ので、その場で組み立てる */
         const secLabel = (sec) => {
             const hit = LENGTHS.find((l) => l.sec === sec);
@@ -568,9 +568,9 @@ const track = window.soTrack || (() => {});
                 q('lead-v').textContent = leadTime(sec, tier, narN, n);
                 const promo = q('promo');
                 if (promo) {
-                    /* 長尺割引とは重ねない。安いほうを出し、長尺割引のほうが安ければ行ごと出さない */
-                    const first = Math.min(total, promoPrice(listTotal));
-                    promo.hidden = !promoOn() || first >= total;
+                    /* 長尺割引後の合計から一律。どの尺でも行を出す */
+                    const first = promoPrice(total);
+                    promo.hidden = !promoOn();
                     promo.innerHTML = `初回のご依頼は${PROMO.rate * 100}%引き <strong>${yen(first)}${approx ? '〜' : ''}</strong><span>（${PROMO.label}）</span>`;
                 }
                 settled(total);

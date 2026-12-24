@@ -643,8 +643,8 @@ check('最長の組み合わせでも mailto が収まる', over.length === 0,
 
 /* 2026-11-23：初回のご依頼は20%引き（期限は 11-30 に未定へ変更）。定価の表示は変えず、
    合計の下に割引後の額を1行添える。期限を過ぎたら行ごと消える。
-   2026-12-11：長尺割引とは重ねない。初回の額 ＝ min(式−長尺割引, round(式×0.8))。
-   その額が長尺割引後の合計より安い時だけ行を出す */
+   2026-12-24：長尺割引を引いた後の額から一律20%。初回の額 ＝ round((式−長尺割引)×0.8)。
+   どの尺・本数でも行を出す（「一律」と言い切るため） */
 /* 2026-11-30：期限は未定（PROMO.until = null）。決めたら下の null を同じ日付にする */
 const PROMO_UNTIL = null;
 const promoOn = !PROMO_UNTIL || Date.now() <= new Date(`${PROMO_UNTIL}T23:59:59+09:00`).getTime();
@@ -661,14 +661,11 @@ for (const [t, sec, n, nar] of [['ume', 15, 1, 'ai'], ['take', 120, 1, 'ai'], ['
     const lens = Array(n).fill(sec), modes = sameModes(n, nar);
     check(`合計が長尺割引後の額（${ti.label}${sec}秒×${n}本）`, total === payModes(ti, lens, modes), `${total}`);
     const first = promoPay(ti, lens, modes);
-    if (promoOn && first < total) {
+    if (promoOn) {
         const shown = Number((await promo.locator('strong').innerText()).replace(/[^\d]/g, ''));
-        check(`初回割引の行が min(長尺割引後, 割引前の80%)（${ti.label}${sec}秒×${n}本）`,
+        check(`初回割引の行が長尺割引後の合計の80%（${ti.label}${sec}秒×${n}本）`,
             shown === first && await promo.isVisible(),
             `合計 ${total} / 表示 ${shown} / 期待 ${first}`);
-    } else if (promoOn) {
-        check(`長尺割引のほうが安い時は初回割引の行を出さない（${ti.label}${sec}秒×${n}本）`,
-            !(await promo.isVisible()), `合計 ${total} / 初回 ${first}`);
     } else {
         check(`期限後は初回割引の行が出ない（${ti.label}${sec}秒×${n}本）`, !(await promo.isVisible()));
     }
@@ -736,22 +733,29 @@ for (const [t, sec, n, nar] of [['ume', 15, 1, 'ai'], ['take', 120, 1, 'ai'], ['
         }
     }
     check('尺を伸ばして値段が下がらない（1秒刻み・1段ずつ・初回の額も）', monoBad.length === 0, monoBad.slice(0, 3).join(' / '));
-    /* 初回の額は、長尺割引後の額より高くならない（重ねないが、損もさせない） */
-    check('初回の額は長尺割引後の額を超えない',
-        TIERS.every((t) => combos.every((lens) => promoPay(t, lens, sameModes(lens.length, 'ai')) <= payModes(t, lens, sameModes(lens.length, 'ai')))));
+    /* 「初回は一律20%オフ」が、どの組み合わせでも本当であること（ちょうど8割） */
+    check('初回の額はどの組み合わせでも支払う額のちょうど8割',
+        TIERS.every((t) => combos.every((lens) => NARS.every((nar) => {
+            const m = sameModes(lens.length, nar);
+            return promoPay(t, lens, m) * 10 === payModes(t, lens, m) * 8;
+        }))));
     /* 長尺割引後の時間単価。式（割引前）の下限 ¥20,000/h の95% は長い尺で割る（本人承知の上での値下げ）。
-       初回割引で既に受け入れている線（下限の80%）を割らないことを見る。
+       長尺割引後は下限の80%を割らないこと。初回はそこから一律20%引くので、下限の64%（80%×80%）で見る
+       （2026-12-24・本人の決定。初回の1案件だけ。式の工数は実測より3〜4倍重い）。
        実測（2026-12-11）：最低 ¥16,720/h（梅・5分×6本・ナレーションなし） */
-    let lo = { r: Infinity, k: '' };
+    const lo = { '': { r: Infinity, k: '' }, '初回 ': { r: Infinity, k: '' } };
     for (const t of TIERS) for (const lens of combos) for (const nar of NARS) {
         const modes = sameModes(lens.length, nar);
         const h = hoursModes(t, sum(lens), modes);
         for (const [what, v] of [['', payModes(t, lens, modes)], ['初回 ', promoPay(t, lens, modes)]]) {
-            if (v / h < lo.r) lo = { r: v / h, k: `${what}${t.label} ${lens.join('/')}秒/${nar}` };
+            if (v / h < lo[what].r) lo[what] = { r: v / h, k: `${what}${t.label} ${lens.join('/')}秒/${nar}` };
         }
     }
-    check('長尺割引後・初回の額でも時間単価が下限の80%を割らない', lo.r >= RATE * 0.8,
-        `最低 ${lo.k} ¥${Math.round(lo.r)}/h（目標比 ${(lo.r / RATE * 100).toFixed(1)}%）`);
+    for (const [what, name, floor] of [['', '長尺割引後の額', 0.8], ['初回 ', '初回の額', 0.64]]) {
+        const m = lo[what];
+        check(`${name}の時間単価が下限の${floor * 100}%を割らない`, m.r >= RATE * floor,
+            `最低 ${m.k} ¥${Math.round(m.r)}/h（目標比 ${(m.r / RATE * 100).toFixed(1)}%）`);
+    }
 
     /* 計算機の表示 */
     const totalOf = async () => Number((await page.locator('#calc-total').innerText()).replace(/[^\d]/g, ''));
@@ -794,9 +798,8 @@ for (const [t, sec, n, nar] of [['ume', 15, 1, 'ai'], ['take', 120, 1, 'ai'], ['
     check('料金ページに長尺割引の説明がある',
         ph.includes('60秒を超える動画は、1本ごとに60秒を超えた分の尺代を半額にしています')
         && /30秒を4本つくる場合には付きません/.test(ph));
-    check('初回割引の告知が長尺割引と重ねない書き方になっている',
-        /60秒以下の動画なら表の金額から20%引き/.test(ph) && /安いほうを適用します（重ねられません）/.test(ph)
-        && !/何本・何秒でも合計から20%/.test(ph));
+    check('初回割引の告知が「一律20%引き」になっている（「安いほう」の古い説明が残っていない）',
+        /尺や本数によらず、一律20%引きです/.test(ph) && !/安いほうを適用|重ねられません/.test(ph));
     check('「ひとつの式だけで決まります」が残っていない',
         htmls.every((f) => !/ひとつの式だけで決まります/.test(readFileSync(`${ROOT}/${f}`, 'utf8'))));
 }
