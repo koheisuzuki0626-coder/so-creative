@@ -354,7 +354,10 @@ check('金額の表示は税込で揃っている',
     /* 02 サービス紹介と 04 広告CM のサンプル（2026-09-17 追加）。
        どちらも架空の題材で、クライアント実績には見せない書き方になっていること */
     check('サービス紹介のカードにサンプルがある',
-        (await wp.locator('#genre-service .sample-video').count()) === 1);
+        (await wp.locator('#genre-service .sample-video').count()) === 2);
+    /* 2026-12-24：2本目に架空の相続相談窓口の30秒を足して2本になった */
+    check('サービス紹介の2本目は窓口も人物も架空だと書いてある',
+        /架空の相続相談窓口[\s\S]*窓口も人物も架空/.test(await wp.locator('#genre-service').textContent()));
     check('サービス紹介のサンプルは架空の題材だと書いてある',
         /架空の業務ソフト/.test(await wp.locator('#genre-service').textContent()));
     /* 2026-11-29：2本目に香水の3DCG（Blender で組んだもの）を足して2本になった */
