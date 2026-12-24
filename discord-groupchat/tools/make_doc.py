@@ -68,7 +68,7 @@ REVISIONS = {"梅": 2, "竹": 3, "松": 3}
 FIRST_RATE = 0.2
 FIRST_UNTIL = None
 # 長尺割引（2026-12-11・本人の決定）。サイトの assets/pricing.js と同じ。
-#   1本ごとに、LONG_FROM 秒を超えた分の尺代を半額。初回の値引きとは重ねない（安いほう）。
+#   1本ごとに、LONG_FROM 秒を超えた分の尺代を半額。初回の値引きは、これを引いた後の額にかける。
 LONG_FROM = 60
 
 
@@ -186,21 +186,18 @@ def calc(tier, sec, count, nar, first=False, shoot_days=0):
         fee = SHOOT_DAY * shoot_days
         rows.append(("撮影（インタビュー）", f"{shoot_days}日 × ¥{yen(SHOOT_DAY)}（機材費込み）", fee))
         total += fee
-    # 初回の20%は長尺割引の前の合計にかけ、長尺割引とは重ねない。安いほうを1つだけ使う。
-    first_off = round(total * FIRST_RATE) if first else 0
-    until = (f"（{FIRST_UNTIL.year}年{FIRST_UNTIL.month}月末までのご依頼）" if FIRST_UNTIL else "")
-    if first and first_off > long_off:
-        rows.append(("初回のご依頼の値引き",
-                     f"合計から{round(FIRST_RATE * 100)}%" + until
-                     + ("（長尺割引より安くなるため、こちらを適用。重ねられません）" if long_off else ""),
-                     -first_off))
-        total -= first_off
-    elif long_row:
+    if long_row:
         rows.append(long_row)
         total -= long_off
-        if first:
-            rows.append(("初回のご依頼の値引き",
-                         "長尺割引のほうが安くなるため、長尺割引を適用（重ねられません）", 0))
+    # 初回の値引き（2026-12-24・本人の決定）：長尺割引を引いた後の合計から、尺によらず一律。
+    # 商談で「初回は一律20%オフ」と言い切れるようにするため。「安いほう」に戻さないこと。
+    if first:
+        first_off = round(total * FIRST_RATE)
+        until = (f"（{FIRST_UNTIL.year}年{FIRST_UNTIL.month}月末までのご依頼）" if FIRST_UNTIL else "")
+        rows.append(("初回のご依頼の値引き",
+                     ("長尺割引後の合計から" if long_off else "合計から")
+                     + f"{round(FIRST_RATE * 100)}%" + until, -first_off))
+        total -= first_off
     return rows, total
 
 
