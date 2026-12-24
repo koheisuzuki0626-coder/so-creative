@@ -497,8 +497,11 @@ check('金額の表示は税込で揃っている',
 
     check('ミュージックビデオのカードに金額を書いていない',
         !/¥[\d,]+/.test(await wp.locator('#genre-mv').textContent()));
-    check('サンプルは「01 会社紹介」のカードの中にある',
-        (await wp.locator('#genre-company .sample-video').count()) === 1
+    /* 2026-12-24：2本目に架空の橋の設計会社の60秒を足して2本になった */
+    check('会社紹介の2本目は会社も橋も川も架空だと書いてある',
+        /架空の橋の設計会社[\s\S]*会社も橋も川も架空/.test(await wp.locator('#genre-company').textContent()));
+    check('サンプルは「01 会社紹介」のカードの中にある（2本）',
+        (await wp.locator('#genre-company .sample-video').count()) === 2
         && (await page.locator('#works .sample-video').count()) === 0);
     check('サンプルは自前で配信している（YouTube 埋め込みではない）',
         /assets\/works\/company-60s-telop\.mp4/.test(worksSrc) && !/youtube\.com\/embed/.test(idx));
@@ -518,7 +521,7 @@ check('金額の表示は税込で揃っている',
     check('初期表示はテロップ版', /company-60s-telop\.mp4"/.test(worksSrc));
     check('切り替えで実際に音源が変わる', await (async () => {
         /* 2026-12-21：切り替えのボタンは、サムネイルを押して開いたダイアログの中にある */
-        await wp.locator('#sample-gallery li[data-genre="genre-company"] .sg-item').click();
+        await wp.locator('#sample-gallery li[data-genre="genre-company"] .sg-item').first().click();
         await wp.waitForTimeout(300);
         const v = wp.locator('#sample-video');
         const before = await v.getAttribute('src');
@@ -1069,6 +1072,8 @@ check('「最短」に修正なしの条件が書いてある', /15秒で修正�
         const wNums = [...wk.matchAll(/サンプル(\d+)本/g)].map(m => +m[1]);
         const iNums = [...ix.matchAll(/サンプルを(\d+)本/g)].map(m => +m[1]);
         check(`works の本数表記が動画の数（${nVid}本）と揃う`, wNums.length >= 3 && wNums.every(n => n === nVid));
+        /* 2026-12-24：検索エンジン向けの numberOfItems だけ14のまま、実物は17本だった */
+        check(`works の numberOfItems が動画の数（${nVid}本）と揃う`, +(wk.match(/"numberOfItems":\s*(\d+)/) || [])[1] === nVid);
         /* 2026-12-22：トップの「サンプルを◯本」はジャンル欄ごと消した。書き戻したときは本数が揃っていること */
         check(`トップの本数表記が works の動画の数（${nVid}本）と揃う`, iNums.every(n => n === nVid));
     }
