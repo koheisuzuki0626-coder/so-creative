@@ -2042,6 +2042,19 @@ for (const f of ['assets/logo-word.svg', 'assets/logo-word-dark.svg']) {
     check(`${f} にブランド色の区切りがある`, /<rect[^>]*#1c5c45/.test(t));
 }
 /* トップのジャンル一覧（.genre-index）の見た目の検査は、2026-12-22 に節ごと消したので外した（本人「このページいらない」） */
+/* 2026-12-30：狭い画面で比較表・料金表の右の列が画面の外に出ていた。初回割引はトップに無かった */
+for (const [file, width] of [['index.html', 390], ['index.html', 320], ['pricing.html', 390], ['pricing.html', 320]]) {
+    const pg = await open(browser, { page: file, width, height: 844, mobile: true });
+    const over = await pg.locator('table.compare-fit').evaluateAll((ts) => ts.map((t) =>
+        [t.scrollWidth - t.parentElement.clientWidth,
+            ...[...t.querySelectorAll('th,td')].map((c) => c.scrollWidth - c.clientWidth)].reduce((a, b) => Math.max(a, b), 0)));
+    check(`${file}（${width}px）：表が全部の列まで画面に収まる`, over.length > 0 && over.every((n) => n <= 0), JSON.stringify(over));
+    await pg.close();
+}
+{
+    const lead = (f) => (readFileSync(`${ROOT}/${f}`, 'utf8').match(/promo-note"[^>]*><b>(.*?)<\/b>/) || [])[1];
+    check('初回割引の告知がトップと料金ページで揃っている', !!lead('index.html') && lead('index.html') === lead('pricing.html'));
+}
 check('トップにジャンル一覧の節が無い', !/id="genres"/.test(readFileSync(`${ROOT}/index.html`, 'utf8')));
 
 /* CSS・JS の参照に、中身から出した版（?v=ハッシュ）が打ってあること。

@@ -26,7 +26,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap">
-    <link rel="stylesheet" href="assets/site.css?v=40b2c9e1">
+    <link rel="stylesheet" href="assets/site.css?v=5489155a">
     <!-- JSが動く端末にだけ出現アニメーションを掛ける。この1行が無いと、
          JSが届く前や動かないときにページが真っ白になる（2026-09-24） -->
     <script>document.documentElement.classList.add('js');</script>
@@ -103,6 +103,14 @@
                         "@type": "Answer",
                         "text": "つくりたい映像のイメージだけです。会社案内などの素材があれば反映します（必須ではありません）。"
                   }
+            },
+            {
+              "@type": "Question",
+              "name": "自社の社屋や商品を、映像に入れられますか？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "入れられます。写真をいただければ、実在の社屋・工場・店舗・商品を、編集で映像に組み込みます。お預かりした写真の扱いはこちら。"
+              }
             },
             {
                   "@type": "Question",
@@ -402,7 +410,7 @@
                     <h2 class="headline">これまでの映像制作と、何が違うか。</h2>
                 </div>
                 <div class="compare-wrap">
-                    <table class="compare">
+                    <table class="compare compare-fit compare-vs">
                         <thead>
                             <tr>
                                 <th scope="col">項目</th>
@@ -411,10 +419,10 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr><th scope="row">撮影の段取り</th><td class="old">出演者・日程・場所・機材をそろえる</td><td class="new">不要</td></tr>
-                            <tr><th scope="row">修正したいとき</th><td class="old">内容によっては再撮影。日程も費用も動く</td><td class="new"><strong>2〜3回まで無料。</strong>撮り直しなし</td></tr>
-                            <tr><th scope="row">人の入れ替わり</th><td class="old">出演者の退職・異動で使えなくなる</td><td class="new">影響を受けない</td></tr>
-                            <tr><th scope="row">お客様の作業</th><td class="old">立ち会い、出演、現場対応</td><td class="new">ヒアリングと確認のみ</td></tr>
+                            <tr><th scope="row">撮影の<wbr>段取り</th><td class="old">出演者・日程・場所・機材をそろえる</td><td class="new">不要</td></tr>
+                            <tr><th scope="row">修正<wbr>したいとき</th><td class="old">内容によっては再撮影。日程も費用も動く</td><td class="new"><strong>2〜3回まで無料。</strong>撮り直しなし</td></tr>
+                            <tr><th scope="row">人の<wbr>入れ替わり</th><td class="old">出演者の退職・異動で使えなくなる</td><td class="new">影響を受けない</td></tr>
+                            <tr><th scope="row">お客様の<wbr>作業</th><td class="old">立ち会い、出演、現場対応</td><td class="new">ヒアリングと確認のみ</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -571,8 +579,8 @@
                  料金ページの表とも段が食い違っていた。料金ページと同じ5行に揃える
                  2026-09-29：90秒を「会社紹介でいちばん多い尺」と書いていたが、
                  会社紹介の定番は60秒・竹（載せているサンプルがそれ）なので外した -->
-            <div class="compare-wrap reveal" tabindex="0" role="region" aria-label="尺ごとの料金の表（横にスクロールできます）">
-                <table class="compare">
+            <div class="compare-wrap reveal" tabindex="0" role="region" aria-label="尺ごとの料金の表">
+                <table class="compare compare-fit">
                     <thead><tr><th scope="col">尺（1本）</th><th scope="col">梅（標準）<span class="th-sub">人物0〜1人</span></th><th scope="col">竹（上）<span class="th-sub">人物2人まで</span></th><th scope="col">松（特上）<span class="th-sub">3人以上・仕上げを作り込み</span></th></tr></thead>
                     <tbody>
                         <tr><th scope="row">15秒</th><td>¥180,000</td><td>¥201,000</td><td>¥240,000</td></tr>
@@ -583,8 +591,9 @@
                     </tbody>
                 </table>
             </div>
-            <p class="swipe-hint">横にスクロールすると、表の続きが見られます。</p>
             <p class="section-lead reveal" style="margin-top:14px"><b>この表はナレーション込みの額です。</b>テロップだけにする場合は<b>1本につき ¥25,000 を引きます</b>。納品はすべて1080p（フルHD）です。</p>
+            <!-- 初回の値引き。文言は pricing.html の .promo-note と揃える。終了したら両方と PROMO（assets/pricing.js）を消す -->
+            <p class="section-lead reveal promo-note" style="margin-top:14px"><b>初めてご依頼いただくお客様は、尺や本数によらず、一律20%引きです（終了時期は未定です）。</b>表の金額から20%引きます。1社につき最初の1案件が対象です。</p>
             <p class="cta-actions reveal" style="margin-top:26px">
                 <a class="pill pill-solid" href="pricing.html">料金ページで、尺と本数を選んで試算する</a></p>
         </div>
@@ -605,6 +614,10 @@
                 <details class="faq-item">
                     <summary>こちらで用意するものはありますか？</summary>
                     <div class="faq-a"><p>つくりたい映像のイメージだけです。会社案内などの素材があれば反映します（必須ではありません）。</p></div>
+                </details>
+                <details class="faq-item">
+                    <summary>自社の社屋や商品を、映像に入れられますか？</summary>
+                    <div class="faq-a"><p>入れられます。写真をいただければ、実在の社屋・工場・店舗・商品を、編集で映像に組み込みます。<a href="copyright.html">お預かりした写真の扱いはこちら</a>。</p></div>
                 </details>
                 <details class="faq-item">
                     <summary>途中で内容を変えられますか？</summary>

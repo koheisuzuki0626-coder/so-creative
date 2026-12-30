@@ -1093,6 +1093,21 @@ table.compare tbody th { width: 24%; font-weight: 400; }
 table.compare td.old { color: var(--ink-dim); }
 table.compare td.new { font-weight: 400; color: var(--ink); background: rgba(121,194,161,0.05); }
 table.compare tr:last-child th, table.compare tr:last-child td { border-bottom: 0; }
+/* 2026-12-30：狭い画面でも横に送らず、全部の列を収める表。
+   トップの比較表は so-creative の列が、料金表は竹の途中から先が、画面の外に出ていた */
+@media (max-width: 760px) {
+    table.compare-fit { min-width: 0; table-layout: fixed; font-size: 0.84rem; }
+    table.compare-fit th, table.compare-fit td { padding: 14px 7px; }
+    table.compare-fit th:first-child { width: 23%; padding-left: 12px; }
+    table.compare-fit thead th { font-size: 0.78rem; letter-spacing: 0; }
+}
+@media (max-width: 760px) {
+    table.compare-vs th:first-child { width: 27%; word-break: keep-all; }
+}
+@media (max-width: 360px) {
+    table.compare-fit { font-size: 0.76rem; }
+    table.compare-fit:not(.compare-vs) th:first-child { width: 19%; }
+}
 
 /* ---------- Process ---------- */
 .flow { position: relative; margin-top: 8px; }
