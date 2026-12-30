@@ -557,23 +557,19 @@ for (const [t, sec] of Object.entries(presetLens)) {
 check('会社紹介のプリセットが60秒・竹（載せているサンプルと同じ）',
     presetLens.take === 60 && /<b>会社紹介<\/b>60秒/.test(readFileSync(`${ROOT}/pricing.html`, 'utf8')), `${presetLens.take}秒`);
 
-/* ---- メール本文 ----
-   9/19 に本文を詰めた。松でもナレーションを選べるようにしたら差し引きの行が増え、
-   最長が 1,901 文字になって mailto の上限を超えたため。
-   「AI（料金に含まれます）」→「AI」、「ご希望の公開時期」→「公開時期」など */
+/* ---- 相談の本文 ----
+   2026-12-30：メールソフトを開く形から、相談フォームへ渡す形に変えた。
+   渡す中身は #calc-mail の data-body と同じもの */
 await pick(page, 'take', 90, 2);
-const mailLink = () => page.locator('#calc-mail').getAttribute('href');
-const href = await mailLink();
-const q = new URLSearchParams(href.split('?')[1]);
-const body = q.get('body') || '';
-check('相談ボタンがメールを開く', href.startsWith('mailto:bonvoyage.ti@icloud.com?'));
-check('件名に段と尺と本数が入る', /竹・合計90秒／2本/.test(q.get('subject') || ''), q.get('subject'));
+const bodyOf = () => page.locator('#calc-mail').getAttribute('data-body');
+const body = await bodyOf();
+check('相談ボタンが相談フォームへ移る', await page.locator('#calc-mail').getAttribute('href') === 'index.html#contact');
+check('本文に尺と本数が入る', /・尺と本数：合計90秒／2本/.test(body), body);
 check('本文に選んだ内容が入る',
     /・仕上げ：竹（上）/.test(body) && /・ナレーション：AI/.test(body)
     && new RegExp(`・概算金額：¥${price(TIERS[1], 90, 2).toLocaleString('ja-JP')}（税込）`).test(body)
     && new RegExp(`・納品目安：約${leadWeeks(TIERS[1], 90)}週間`).test(body));
-/* 本ごとの尺は本数の行に「30/60秒」と詰めて書く。
-   全角で並べると1文字9バイトになり、mailto の上限に触るため */
+/* 本ごとの尺は本数の行に「30/60秒」と詰めて書く */
 check('本文に内訳も入る', body.includes(`・企画・構成費：¥${PRICE.base.toLocaleString('en-US')}`)
     && body.includes(`・追加の本数 1本（`)
     && body.includes(`・尺 合計90秒 × ¥${TIERS[1].perSec.toLocaleString('en-US')}：`)
@@ -592,14 +588,12 @@ for (const [t, sec, n] of [['ume', 30, 1], ['take', 90, 2], ['matsu', 180, 3]]) 
     /* 1本なら行ごと隠すので innerText が空＝0。2本目以降だけ数える */
     check(`本数の加算は2本目以降（${t} ${n}本）`, parts[1] === PRICE.perExtra * (n - 1), String(parts[1]));
 }
-/* 尺と本数は件名と内訳にあるので、選んだ内容では繰り返さない（mailto の長さ対策） */
-check('選んだ内容で尺と本数を繰り返していない', !/・合計の尺：/.test(body) && !/・本数：2本/.test(body));
 check('先方に書いてもらう欄がある',
-    /会社名・お名前：/.test(body) && /映像の用途：/.test(body) && /公開時期：/.test(body));
+    !/お名前/.test(body) && /映像の用途：/.test(body) && /公開時期：/.test(body));
 await pick(page, 'ume', 60, 2);
 await setNarAll(page, 'human');
 await page.waitForTimeout(60);
-const narBody = new URLSearchParams((await mailLink()).split('?')[1]).get('body') || '';
+const narBody = await bodyOf();
 /* 9/22：本ごとに選べるので、本文は「人物2」のように本数で書く。
    金額は1名ぶんのまま（何本に入れても増えない） */
 check('人物ナレーションを足すと本文に単位と金額が入る',
@@ -607,15 +601,12 @@ check('人物ナレーションを足すと本文に単位と金額が入る',
     && new RegExp(`・ナレーション 人物1名：¥${PRICE.narrationHuman.toLocaleString('ja-JP')}〜`).test(narBody));
 await setNarAll(page, 'ai');
 await page.waitForTimeout(60);
-const aiBody = new URLSearchParams((await mailLink()).split('?')[1]).get('body') || '';
+const aiBody = await bodyOf();
 /* 直前で 60秒×2本 を選んでいる。AI は本数ぶん増えるので 2本ぶんの額が出る */
 check('AIを選ぶと本文に「料金に含まれます」と入り、金額行は出ない',
     /・ナレーション：AI/.test(aiBody) && !/・ナレーション 人物/.test(aiBody));
 await setNarAll(page, 'none');
-/* mailto はクライアント側の長さ制限があるので、最長の組み合わせでも収まること。
-   以前は 松300秒×6本 の1通りだけ見ていたが、pick() が段の既定（松は human）に
-   戻すため、差し引きの行が出るケースを踏んでいなかった。実測の最長は
-   梅300秒×3本/human の1,748文字で、松/AI の差し引き行もここで見る（9/19） */
+/* 相談フォームの欄は 4000字まで。最長の組み合わせでも、書き足す余裕を残して収まること */
 const mailLens = [];
 for (const [t, sec, n, nar] of [
     ['matsu', 300, 6, 'human'], ['matsu', 300, 6, 'ai'], ['matsu', 300, 6, 'none'],
@@ -624,8 +615,8 @@ for (const [t, sec, n, nar] of [
     await pick(page, t, sec, n);
     await setNarAll(page, nar);
     await page.waitForTimeout(40);
-    const href = await page.locator('#calc-mail').getAttribute('href');
-    mailLens.push({ k: `${t}${sec}秒×${n}本/${nar}`, len: href.length });
+    const text = await bodyOf();
+    mailLens.push({ k: `${t}${sec}秒×${n}本/${nar}`, len: text.length });
 }
 /* 9/22 追加。本ごとに尺を選べるようになったので、本当の最長は
    「6本ぜんぶ尺が違う」場合になった。上の pick() では踏めない */
@@ -634,11 +625,11 @@ for (const lens of [[15, 30, 45, 60, 90, 300], [15, 45, 90, 120, 180, 300], [30,
     await setLens(page, lens);
     await setNarAll(page, 'none');
     await page.waitForTimeout(40);
-    const href = await page.locator('#calc-mail').getAttribute('href');
-    mailLens.push({ k: `松 ${lens.join('/')}秒/none`, len: href.length });
+    const text = await bodyOf();
+    mailLens.push({ k: `松 ${lens.join('/')}秒/none`, len: text.length });
 }
-const over = mailLens.filter((x) => x.len >= 1800);
-check('最長の組み合わせでも mailto が収まる', over.length === 0,
+const over = mailLens.filter((x) => x.len >= 1000);
+check('最長の組み合わせでも相談の本文が1000字に収まる', over.length === 0,
     JSON.stringify(mailLens.sort((a, b) => b.len - a.len).slice(0, 3)));
 
 /* 2026-11-23：初回のご依頼は20%引き（期限は 11-30 に未定へ変更）。定価の表示は変えず、
@@ -775,8 +766,8 @@ for (const [t, sec, n, nar] of [['ume', 15, 1, 'ai'], ['take', 120, 1, 'ai'], ['
         && (await page.locator('#calc-longfee').innerText()) === `−${yen(disc)}`
         && /長尺割引（60秒を超えた分の尺代を半額）/.test(await page.locator('#calc-long-dt').innerText()),
         `${await totalOf()} / ${await page.locator('#calc-longfee').innerText()}`);
-    const lbody = new URLSearchParams((await page.locator('#calc-mail').getAttribute('href')).split('?')[1]).get('body') || '';
-    check('メール本文にも長尺割引の行が入り、概算金額は割引後',
+    const lbody = await bodyOf();
+    check('相談の本文にも長尺割引の行が入り、概算金額は割引後',
         lbody.includes(`・長尺割引：−${yen(disc)}`)
         && lbody.includes(`・概算金額：${yen(payModes(TIERS[1], [120], ['ai']))}（税込）`));
     /* 割引前の額を打ち消し線・「通常価格」として並べない（二重価格表示に見えるため） */

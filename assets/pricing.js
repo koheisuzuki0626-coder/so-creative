@@ -205,10 +205,10 @@ const track = window.soTrack || (() => {});
                 </dl>
                 <p class="calc-lead">納品目安 <strong data-c="lead-v">約4週間</strong></p>
                 <div class="calc-actions">
-                    <a href="mailto:" class="pill pill-solid calc-cta" data-c="mail">この内容で相談する</a>
+                    <a href="index.html#contact" class="pill pill-solid calc-cta" data-c="mail">この内容で相談する</a>
                     <button type="button" class="calc-copy" data-c="copy">内容をコピー</button>
                 </div>
-                <p class="calc-note" data-c="copy-msg">メールソフトが開き、選んだ内容が本文に入ります。</p>
+                <p class="calc-note" data-c="copy-msg">相談フォームへ移ります。選んだ内容は、入力された状態になります。</p>
             </div>`;
 
         document.querySelectorAll('.calc').forEach((el, i) => setupCalc(el, i));
@@ -257,11 +257,9 @@ const track = window.soTrack || (() => {});
             // 段差の状態。used=自分で条件を変えた / cta=相談ボタンまで進んだ
             let used = false, cta = false, resultTimer;
 
-            // 送信先はお問い合わせ欄のリンクを唯一の出どころにする(二重管理を避ける)
+            /* 相談ボタン。2026-12-30 にメールソフトを開く形から、トップの相談フォームへ
+               移る形に変えた（メールソフトを設定していない PC では押しても何も起きないため） */
             const mailLink = q('mail');
-            const mailAddr = (document.querySelector('.cta-mail')?.getAttribute('href') || '')
-                .replace(/^mailto:/, '') || mailLink.getAttribute('href').replace(/^mailto:/, '');
-            if (!mailAddr) { return; }   // 宛先が分からない器は動かさない（空のメールを出さない）
 
             // 実物のラジオボタンで組む。丸が見えることで「選ぶところ」だと分かる
             function makeOpt(text, box, group, value, onPick, sub2 = '') {
@@ -399,10 +397,8 @@ const track = window.soTrack || (() => {});
                 }
                 return g.map((x) => `${secLabel(x.sec)}×${x.n}本`).join('、');
             };
-            /* メール用。「15×4/60/180秒」のように、秒数だけを詰めて並べる。
-               mailto は URL 長に上限（Outlook で約2,048字）があり、全角は1文字9バイトに
-               なるので、ここだけは半角の数字と / で書く。画面のほうは lensText() で
-               「15秒×4本、60秒×1本」と読みやすく出している */
+            /* 相談の本文用。「15x4/60/180秒」のように、秒数だけを詰めて並べる。
+               画面のほうは lensText() で「15秒×4本、60秒×1本」と読みやすく出している */
             const lensJoin = () => {
                 const g = [];
                 for (const sec of lens) {
@@ -575,63 +571,47 @@ const track = window.soTrack || (() => {});
                 }
                 settled(total);
 
-                /* 尺・本数は件名と内訳の両方に出るので、選んだ内容では繰り返さない。
-                   mailto は URL 長にクライアント側の制限（Outlook で約2,048字）があり、
-                   松・5分・6本のような端の組み合わせで超えるため */
-                const LONG_LINE = `・長尺割引：−${yen(longFee)}`;
                 summary = [
                     '料金シミュレーターからのご相談です。',
                     '',
                     '■ 選んだ内容',
                     `・仕上げ：${tier.label}（${tier.sub}）`,
+                    `・尺と本数：${n === 1 ? lenLabel : `合計${lenLabel}`}／${n}本`,
                     `・ナレーション：${narJoin}`,
-                    /* 初回割引の額はメールに入れない（2026-11-23）。松・6本・尺ばらばらで
-                       もともと上限の手前（約1,795字）にあり、1行足すと超えた。割引は見積書で引く */
+                    /* 初回割引の額は本文に入れない（2026-11-23）。割引は見積書で引く */
                     `・概算金額：${yen(total)}（税込）`,
                     `・納品目安：${leadTime(sec, tier, narN, n)}`,
                     '',
                     '■ 内訳',
                     `・企画・構成費：${yen(planFee)}`,
                     ...(n === 1 ? [] : [`・追加の本数 ${n - 1}本（${lensJoin()}）：${yen(cntFee)}`]),
-                    /* 段の名前は上の「仕上げ」にあるので繰り返さない（9/29。制作費の行を足して mailto の上限に触ったため）。
-                       秒単価は段で変わるので「× ¥N」は書かない（2026-10-13） */
+                    /* 秒単価は段で変わるので固定の額は書かない（2026-10-13） */
                     `・尺 ${n === 1 ? lenLabel : `合計${lenLabel}`} × ${yen(tier.perSec)}：${yen(lenFee)}`,
-                    /* 長尺割引の行。6本ぜんぶ尺が違う松のような端の組み合わせでは、
-                       この1行で mailto の上限（約1,800字）を超えるので、そのときだけ外す
-                       （概算金額は割引後のまま。内訳は画面と見積書に出る） */
-                    ...(longFee > 0 ? [LONG_LINE] : []),
+                    ...(longFee > 0 ? [`・長尺割引：−${yen(longFee)}`] : []),
                     ...(!tier.narration && hasHuman() ? [`・ナレーション 人物1名：${yen(PRICE.narrationHuman)}〜`] : []),
-                    /* 引きは1行にまとめる。松の人物ぶんと「なし」の本数ぶんを別の行にすると、
-                       6本ぜんぶ「なし」のときに mailto の上限に触る。内訳は画面に出ている */
+                    /* 引きは1行にまとめる。内訳は画面に出ている */
                     ...(narFeeNow < 0 ? [`・ナレーションの差し引き：−${yen(-narFeeNow)}`] : []),
                     '',
                     '■ ご記入ください',
-                    '・会社名・お名前：',
                     '・映像の用途：',
                     '・公開時期：',
                     '・参考URL：',
                     '・ご要望：',
-                ].join('\r\n');
+                ].join('\n');
 
-                const subject = `動画制作のご相談（${tier.label}・合計${lenLabel}／${n}本）`;
-                const hrefOf = () => `mailto:${mailAddr}`
-                    + `?subject=${encodeURIComponent(subject)}`
-                    + `&body=${encodeURIComponent(summary)}`;
-                if (longFee > 0 && hrefOf().length >= 1800) {
-                    summary = summary.split('\r\n').filter((l) => l !== LONG_LINE).join('\r\n');
-                }
-                mailLink.href = `mailto:${mailAddr}`
-                    + `?subject=${encodeURIComponent(subject)}`
-                    + `&body=${encodeURIComponent(summary)}`;
+                mailLink.dataset.body = summary;
             }
 
-            // 相談まで進んだ人。ここまで来た人と calc_use の差が、価格で落ちた人数
+            /* 相談まで進んだ人。ここまで来た人と calc_use の差が、価格で落ちた人数。
+               選んだ内容は sessionStorage で相談フォーム（assets/contact.js）へ渡す。
+               預けられない端末でも、フォームへは移る（中身は手で書いてもらう） */
             mailLink.addEventListener('click', () => {
                 cta = true;
-                track('calc_cta', { where, sec: totalSec(), count: count(), total: totalNow(), tier: tier.id, nar: narSummary(), how: 'mail' });
+                try { sessionStorage.setItem('so-creative.inquiry', summary); } catch { /* noop */ }
+                track('calc_cta', { where, sec: totalSec(), count: count(), total: totalNow(), tier: tier.id, nar: narSummary(), how: 'form' });
             });
 
-            // メールソフトが開かない環境向けに、同じ本文をコピーできるようにする
+            // メールで送りたい人向けに、同じ本文をコピーできるようにする
             const copyBtn = q('copy');
             const copyMsg = q('copy-msg');
             const defaultMsg = copyMsg.textContent;

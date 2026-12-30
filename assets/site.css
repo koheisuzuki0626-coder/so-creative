@@ -1812,6 +1812,9 @@ table.compare tr:last-child th, table.compare tr:last-child td { border-bottom: 
 }
 .cform-row textarea { resize: vertical; min-height: 150px; }
 .cform-row input:focus-visible, .cform-row textarea:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+/* 料金ページの計算機から来た時だけ出す案内 */
+.cform-from { margin-bottom: 22px; padding: 14px 16px; border: 1px solid var(--accent-ink); border-radius: 10px; font-size: 0.92rem; }
+.cform-from[hidden] { display: none; }
 .cform-tip, .cform-note { margin-top: 10px; font-size: 0.88rem; color: var(--ink-dim); }
 .cform-note { margin-top: 22px; }
 .cform-note a { color: var(--accent-ink); text-decoration: underline; }

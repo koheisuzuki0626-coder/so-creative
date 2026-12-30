@@ -761,6 +761,25 @@ for (const [label, status] of [['成功', 200], ['失敗', 500], ['通信でき�
         status === 200 ? /ありがとうございます/.test(m) && left === '' : /確認できませんでした/.test(m) && left === '30秒の会社紹介', m);
     await pg.close();
 }
+/* 2026-12-30：料金ページの計算機から、選んだ内容が相談フォームに入ること。
+   直接来た人・開き直した人には入らないこと */
+for (const [label, width, mobile] of [['PC', 1280, false], ['スマホ', 390, true]]) {
+    const pg = await open(browser, { page: 'pricing.html', width, height: 844, mobile });
+    await pg.locator('#calc-len select[data-kind="len"][data-row="0"]').selectOption('90');
+    const want = await pg.locator('#calc-mail').getAttribute('data-body');
+    await pg.locator('#calc-mail').click();
+    await pg.waitForURL(/index\.html#contact$/);
+    await pg.locator('#cform-from').waitFor({ state: 'visible' });
+    const box = () => pg.inputValue('#contact-form [name=message]');
+    check(`計算機→相談フォーム（${label}）：選んだ内容が入る`, /90秒／1本/.test(want) && (await box()) === want, await box());
+    /* なめらかに下まで動くので（約1.5秒）、止まってから測る */
+    await pg.waitForFunction(() => { const y = scrollY, same = y > 0 && y === window.__y; window.__y = y; return same; }, null, { polling: 300 });
+    const y = await pg.locator('#contact').evaluate((e) => e.getBoundingClientRect().top);
+    check(`計算機→相談フォーム（${label}）：相談の欄が見える位置に着く`, Math.abs(y) < 200, String(y));
+    await pg.goto(`${BASE}/pricing.html`); await pg.goto(`${BASE}/index.html#contact`);
+    check(`計算機→相談フォーム（${label}）：直接来た時は空のまま`, (await box()) === '' && !(await pg.locator('#cform-from').isVisible()));
+    await pg.close();
+}
 check('外部サービスの学習利用を明記', /AI モデルの学習）に利用される場合があります/.test(pv));
 check('相対参照(前項など)を使っていない', !/前項|次項/.test(pv));
 
@@ -2020,12 +2039,13 @@ check('退職時の書面を引用していない',
     {
         check('ヒアリングシートがある', hearing.length > 500);
         const fromCalc = ['会社名', 'お名前', '映像の用途', '公開時期', '参考'];
+        /* 2026-12-30：会社名とお名前は相談フォームの欄で聞く（index.html） */
         /* 計算機は 9/23 に index.html から assets/pricing.js へ移った。
            メール本文の項目はそちらを見る（index.html を見ていると素通りする） */
         const calcJs = readFileSync(`${ROOT}/assets/pricing.js`, 'utf8');
-        check('計算機のメール本文の項目を含んでいる',
-            fromCalc.every((w) => hearing.includes(w) && calcJs.includes(w)),
-            fromCalc.filter((w) => !(hearing.includes(w) && calcJs.includes(w))).join(','));
+        check('計算機と相談フォームの項目を含んでいる',
+            fromCalc.every((w) => hearing.includes(w) && (calcJs + idx).includes(w)),
+            fromCalc.filter((w) => !(hearing.includes(w) && (calcJs + idx).includes(w))).join(','));
         /* 段と尺と本数が決まらないと見積りが出せない。そこへ繋がる欄があること */
         check('見積りに必要な項目を聞いている',
             ['尺', '本数', 'ナレーション', '予算'].every((w) => hearing.includes(w)));

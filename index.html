@@ -26,7 +26,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap">
-    <link rel="stylesheet" href="assets/site.css?v=74bfaa39">
+    <link rel="stylesheet" href="assets/site.css?v=1e0b57de">
     <!-- JSが動く端末にだけ出現アニメーションを掛ける。この1行が無いと、
          JSが届く前や動かないときにページが真っ白になる（2026-09-24） -->
     <script>document.documentElement.classList.add('js');</script>
@@ -672,6 +672,7 @@
             <!-- 2026-12-30：相談フォーム。送信先は Formspree（assets/contact.js が送る）。
                  項目や送信先を変えたら privacy.html の「取得する情報」「第三者への提供」も直すこと -->
             <form class="cform" id="contact-form" action="https://formspree.io/f/xoewbael" method="post">
+                <p class="cform-from" id="cform-from" hidden>料金ページで選んだ内容を、下の「ご相談の内容」に入れました。お名前とメールアドレスを足して、お送りください。</p>
                 <label class="cform-row"><span>会社名・団体名<i>任意</i></span>
                     <input type="text" name="company" autocomplete="organization" maxlength="100"></label>
                 <label class="cform-row"><span>お名前<i class="req">必須</i></span>

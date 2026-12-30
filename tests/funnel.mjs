@@ -170,7 +170,7 @@ await p.evaluate(() => document.getElementById('calc-mail').removeAttribute('hre
 await p.locator('#calc-mail').click();
 await p.waitForTimeout(200);
 const c = (await rows(p)).find(r => r.name === 'calc_cta');
-check('相談ボタンで calc_cta', !!c && c.how === 'mail' && c.tier === 'ume', JSON.stringify(c));
+check('相談ボタンで calc_cta', !!c && c.how === 'form' && c.tier === 'ume', JSON.stringify(c));
 await leave(p); await p.waitForTimeout(200);
 check('相談済みなら cta=true', (await rows(p)).find(r => r.name === 'calc_leave')?.cta === true);
 await p.close();

@@ -15,6 +15,22 @@
         msg.classList.toggle('is-bad', !!bad);
         msg.focus();
     };
+    /* 料金ページの計算機から来た時は、選んだ内容を入れておく（assets/pricing.js が預ける）。
+       一度読んだら消す。書きかけがあれば上書きしない */
+    const from = document.getElementById('cform-from');
+    const fill = () => {
+        let picked = null;
+        try {
+            picked = sessionStorage.getItem('so-creative.inquiry');
+            sessionStorage.removeItem('so-creative.inquiry');
+        } catch { /* 預けられない端末。手で書いてもらう */ }
+        const box = form.elements.message;
+        if (!picked || box.value.trim()) return;
+        box.value = picked;
+        box.rows = 16;
+        from.hidden = false;
+    };
+    fill();
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (btn.disabled) return;
@@ -36,6 +52,7 @@
         btn.textContent = label;
         if (ok) {
             form.reset();
+            from.hidden = true;
             say('お送りいただき、ありがとうございます。3営業日以内（土日祝を除く）にお返事します。');
         } else {
             say('送信を確認できませんでした。書いた内容は残っています。お手数ですが、もう一度お試しいただくか、下のメールアドレスへお送りください。', true);
