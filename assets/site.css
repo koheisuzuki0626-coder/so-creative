@@ -1798,6 +1798,7 @@ table.compare tr:last-child th, table.compare tr:last-child td { border-bottom: 
 /* メールアドレスだけだと、とくにスマホで押せるものに見えない。
    文字組みとしてのアドレスは残したまま、押す先をボタンで明示する */
 .cta-actions { margin-top: 26px; }
+.cta-reply { margin: 20px auto 0; font-size: 1rem; }
 .cta-hint { margin: 26px auto 0; max-width: 560px; font-size: 0.95rem; color: var(--ink-dim); }
 
 /* ---------- Footer ---------- */

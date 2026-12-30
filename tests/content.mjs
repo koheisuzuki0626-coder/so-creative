@@ -724,6 +724,13 @@ check('会社概要と構造化データが一致',
     check('経歴が長すぎない', career[1].length <= 120, String(career[1].length));
 }
 
+/* ---- 返信の目安（2026-12-30・本人の決定：3営業日）。相談欄のある全ページで揃える ---- */
+{
+    const files = readdirSync(ROOT).filter((f) => f.endsWith('.html') && /class="cta-band" id="contact"/.test(readFileSync(`${ROOT}/${f}`, 'utf8')));
+    const miss = files.filter((f) => (readFileSync(`${ROOT}/${f}`, 'utf8').match(/お返事の目安は、<b>3営業日以内<\/b>です/g) || []).length !== 1);
+    check(`相談欄のある全ページに返信の目安（3営業日以内）がある`, files.length === 7 && !miss.length, `${files.length}ページ／無い: ${miss}`);
+}
+
 /* ---- プライバシーポリシーが実装と合っているか ---- */
 const pv = await (await open(browser, { page: 'privacy.html' })).locator('main').innerText();
 check('計測を入れていないという記述が実態と合う',
