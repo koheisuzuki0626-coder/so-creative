@@ -735,7 +735,32 @@ check('会社概要と構造化データが一致',
 const pv = await (await open(browser, { page: 'privacy.html' })).locator('main').innerText();
 check('計測を入れていないという記述が実態と合う',
     /const ANALYTICS_ID = ''/.test(idx) === /アクセス解析ツールを使用しておらず/.test(pv));
-check('入力フォームが無いという記述が実態と合う', !/<form/.test(idx) && /入力フォームを設置していません/.test(pv));
+check('相談フォームの記述が実態と合う（送信先・項目）', /<form/.test(idx) && /formspree\.io/.test(idx)
+    && /Formspree, Inc\./.test(pv) && /会社名（任意）・お名前・メールアドレス・ご相談の内容/.test(pv) && !/入力フォームを設置していません/.test(pv));
+check('相談フォームの送信先が仮のままでない', /action="https:\/\/formspree\.io\/f\/[a-z0-9]{6,}"/.test(idx));
+/* 2026-12-30：送れた時だけ「届いた」と言い、失敗した時は書いた内容を残す（送信先は偽物で受ける） */
+for (const [label, status] of [['成功', 200], ['失敗', 500], ['通信できない', 0]]) {
+    const pg = await open(browser, { page: 'index.html', width: 390, height: 844, mobile: true });
+    let body = '';
+    await pg.route('https://formspree.io/**', (r) => {
+        body = r.request().postData() || '';
+        return status ? r.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }) : r.abort();
+    });
+    await pg.locator('#contact-form .cform-send').click();
+    await pg.waitForTimeout(200);
+    check(`相談フォーム（${label}）：空のままでは送らない`, body === '');
+    await pg.fill('#contact-form [name=name]', '試験 太郎');
+    await pg.fill('#contact-form [name=email]', 'test@example.com');
+    await pg.fill('#contact-form [name=message]', '30秒の会社紹介');
+    await pg.locator('#contact-form .cform-send').click();
+    await pg.waitForFunction(() => document.getElementById('cform-msg').textContent !== '');
+    const m = await pg.locator('#cform-msg').innerText();
+    const left = await pg.inputValue('#contact-form [name=message]');
+    check(`相談フォーム（${label}）：入力した内容を送っている`, /30秒の会社紹介/.test(body) && /test@example\.com/.test(body));
+    check(`相談フォーム（${label}）：結果を正しく伝える`,
+        status === 200 ? /ありがとうございます/.test(m) && left === '' : /確認できませんでした/.test(m) && left === '30秒の会社紹介', m);
+    await pg.close();
+}
 check('外部サービスの学習利用を明記', /AI モデルの学習）に利用される場合があります/.test(pv));
 check('相対参照(前項など)を使っていない', !/前項|次項/.test(pv));
 
@@ -1143,9 +1168,14 @@ check('段ごとの回数を FAQ に書いている',
 {
     const btn = page.locator('.cta-band .pill-invert');
     check('最後のCTAにボタンがある', await btn.count() === 1);
-    check('CTAのボタンがメールに繋がっている',
-        (await btn.getAttribute('href') || '').startsWith('mailto:bonvoyage.ti@icloud.com'),
-        await btn.getAttribute('href'));
+    /* 2026-12-30：トップは相談フォームの送信ボタン。ほかのページのボタンはそのフォームへ飛ばす。メールの宛先も残す */
+    check('トップのCTAは相談フォームを送るボタン',
+        await btn.evaluate((e) => e.type === 'submit' && e.form?.id === 'contact-form'));
+    check('トップのCTAにメールの宛先も残している',
+        await page.locator('.cta-band a[href="mailto:bonvoyage.ti@icloud.com"]').count() === 1);
+    const noForm = ['works', 'pricing', 'about', 'copyright', 'quality', 'privacy'].filter((f) =>
+        !/<a class="pill pill-invert" href="index\.html#contact">フォームで相談する<\/a>/.test(readFileSync(`${ROOT}/${f}.html`, 'utf8')));
+    check('ほかの6ページの相談ボタンがフォームへ繋がっている', !noForm.length, noForm.join(','));
 }
 
 for (const [f, html] of [['index.html', idx], ['about.html', about], ['privacy.html', privacy]]) {

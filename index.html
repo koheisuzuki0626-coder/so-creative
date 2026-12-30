@@ -26,7 +26,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap">
-    <link rel="stylesheet" href="assets/site.css?v=185b3630">
+    <link rel="stylesheet" href="assets/site.css?v=74bfaa39">
     <!-- JSが動く端末にだけ出現アニメーションを掛ける。この1行が無いと、
          JSが届く前や動かないときにページが真っ白になる（2026-09-24） -->
     <script>document.documentElement.classList.add('js');</script>
@@ -668,10 +668,28 @@
             <p class="eyebrow">Contact</p>
             <h2 class="display">まずは、つくりたい<br>映像の話から。</h2>
             <p class="body-text measure" style="margin-top:28px;">「こういうものをつくりたい」だけでも大丈夫です。実現できるかどうか、どんな進め方になるかをお返しします。</p>
-            <a class="cta-mail" href="mailto:bonvoyage.ti@icloud.com">bonvoyage.ti@icloud.com</a>
-            <p class="cta-actions"><a class="pill pill-invert" href="mailto:bonvoyage.ti@icloud.com">メールで相談する</a></p>
             <p class="cta-reply">お返事の目安は、<b>3営業日以内</b>です（土日祝を除く）。</p>
-            <p class="cta-hint">ご用途・イメージされている尺・希望時期などを添えていただけると、より具体的にご提案できます。</p>
+            <!-- 2026-12-30：相談フォーム。送信先は Formspree（assets/contact.js が送る）。
+                 項目や送信先を変えたら privacy.html の「取得する情報」「第三者への提供」も直すこと -->
+            <form class="cform" id="contact-form" action="https://formspree.io/f/xoewbael" method="post">
+                <label class="cform-row"><span>会社名・団体名<i>任意</i></span>
+                    <input type="text" name="company" autocomplete="organization" maxlength="100"></label>
+                <label class="cform-row"><span>お名前<i class="req">必須</i></span>
+                    <input type="text" name="name" autocomplete="name" maxlength="100" required></label>
+                <label class="cform-row"><span>メールアドレス<i class="req">必須</i></span>
+                    <input type="email" name="email" autocomplete="email" inputmode="email" maxlength="200" required></label>
+                <label class="cform-row"><span>ご相談の内容<i class="req">必須</i></span>
+                    <textarea name="message" rows="6" maxlength="4000" required aria-describedby="cform-tip"></textarea></label>
+                <p class="cform-tip" id="cform-tip">ご用途・イメージされている尺・希望時期などを添えていただけると、より具体的にご提案できます。</p>
+                <input type="hidden" name="_subject" value="so-creative 相談フォーム">
+                <!-- 迷惑送信よけ。人には見えない欄で、埋まっていたら Formspree が捨てる -->
+                <input class="cform-trap" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+                <p class="cform-note">お送りいただいた内容は、フォームサービス「Formspree」（米国）を通して届きます。<a href="privacy.html">プライバシーポリシー</a>をご確認のうえ、お送りください。</p>
+                <button class="pill pill-invert cform-send" type="submit">この内容で送る</button>
+                <p class="cform-msg" id="cform-msg" role="status" tabindex="-1"></p>
+            </form>
+            <p class="cta-hint">メールでも承ります。</p>
+            <a class="cta-mail cta-mail-sub" href="mailto:bonvoyage.ti@icloud.com">bonvoyage.ti@icloud.com</a>
             <!-- 地域は検索で探されるので、見える場所に書く。構造化データの中に
                  しか無いと、地域で探している人に見つけてもらえない（2026-09-23）。
                  撮影が無いぶん距離の制約が無いので、対応範囲も併せて書く。 -->
@@ -1196,5 +1214,6 @@
     </script>
     <script src="assets/funnel.js" defer></script>
     <script src="assets/pricing.js" defer></script>
+    <script src="assets/contact.js" defer></script>
 </body>
 </html>
