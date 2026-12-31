@@ -2414,17 +2414,36 @@ footer { background: var(--bg-alt); border-top: 1px solid var(--line); }
 
 /* 再生用のダイアログ。figure ごとここへ移して、注釈は全文を出す */
 .sg-player {
-    width: min(960px, 94vw); max-height: 92svh; padding: 0; border: 1px solid var(--line);
+    /* 2026-12-31、本人「ポップアップする動画を大きくしたい」。960px の頭打ちをやめ、
+       映像が丸ごと入る範囲で画面いっぱいまで広げる。--sg-rest は閉じるボタンと題名のぶん */
+    --sg-rest: 116px;
+    width: min(1640px, 96vw, calc((96svh - var(--sg-rest)) * 16 / 9 + 38px));
+    max-width: none; max-height: 96svh; padding: 0; border: 1px solid var(--line);
     border-radius: 16px; background: var(--bg); color: var(--ink); overflow: auto;
 }
-.sg-player.is-vertical { width: min(440px, 94vw); }
+.sg-player.is-vertical { width: min(96vw, max(320px, calc((96svh - var(--sg-rest)) * 9 / 16 + 38px))); }
 .sg-player::backdrop { background: rgba(0,0,0,.78); }
-.sg-player .sg-slot { padding: 18px 18px 0; }
+/* clear：幅の狭い縦型が、閉じるボタン（float）の横に回り込んで左へ寄るのを防ぐ */
+.sg-player .sg-slot { padding: 0 18px; clear: both; }
 .sg-more { margin: 14px 18px 22px; font-size: .9rem; }
 .sg-player figure.sample { margin: 0; max-width: none; }
 .sg-player .sample-video { border-radius: 10px; }
-.sg-player .sample-video.is-vertical { max-width: 100%; max-height: 72svh; width: auto; margin: 0 auto; }
+.sg-player .sample-video.is-vertical { max-width: 100%; max-height: calc(96svh - var(--sg-rest)); width: auto; margin: 0 auto; }
 .sg-player .sample-note { max-width: none; }
+/* スマホ：映像を画面の左右いっぱいに出す（2026-12-31・本人の指示）。文字にだけ余白を残す。
+   横向きは高さが無いので、題名のぶんを空けない */
+@media (max-width: 600px) {
+    .sg-player, .sg-player.is-vertical {
+        --sg-rest: 56px;
+        width: 100vw; max-height: 100svh; border-width: 1px 0; border-radius: 0;
+    }
+    .sg-player .sg-slot { padding: 0; }
+    .sg-player .sample-video { border-width: 0; border-radius: 0; }
+    .sg-player .sample-cap, .sg-player .sample-switch { padding: 0 18px; }
+}
+@media (max-height: 500px) {
+    .sg-player { --sg-rest: 64px; }
+}
 .sg-close {
     position: sticky; top: 8px; float: right; margin: 8px 8px 0 0; z-index: 2;
     width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line-strong);

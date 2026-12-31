@@ -1726,7 +1726,7 @@ check('退職時の書面を引用していない',
 {
     for (const [page, w, h] of [
         ['works.html', 375, 667], ['works.html', 430, 932],
-        ['works.html', 390, 844], ['works.html', 320, 568]]) {
+        ['works.html', 390, 844], ['works.html', 390, 664], ['works.html', 320, 568]]) {
         const pg = await open(browser, { page, width: w, height: h, mobile: w < 700 });
         const measure = () => pg.evaluate(() => [...document.querySelectorAll('.sample-video.is-vertical')]
             .filter((v) => v.clientHeight > 0)
@@ -1735,7 +1735,11 @@ check('退職時の書面を引用していない',
                 return {
                     ratio: Number((v.clientWidth / v.clientHeight).toFixed(3)),
                     share: Number((v.clientWidth / box.clientWidth).toFixed(2)),
-                    tall: Math.round(v.clientHeight),
+                    /* 左右の余白の差。閉じるボタンの横に回り込むと偏る */
+                    skew: Math.round(Math.abs(v.getBoundingClientRect().left - (innerWidth - v.getBoundingClientRect().right))),
+                    /* 映像の下端が、画面と（あれば）ダイアログの枠からどれだけはみ出すか */
+                    over: Math.round(v.getBoundingClientRect().bottom - Math.min(innerHeight,
+                        (v.closest('dialog') || document.documentElement).getBoundingClientRect().bottom)),
                 };
             }));
         /* 2026-12-21：works.html はサムネイルの一覧だけを出し、押すとダイアログで再生する。
@@ -1762,10 +1766,30 @@ check('退職時の書面を引用していない',
         if (w < 700) {
             check(`${page} ${w}px：スマホでは幅を使っている`,
                 r.every((x) => x.share >= 0.6), JSON.stringify(r.map((x) => x.share)));
-            /* ただし画面からはみ出すほど高くしない（ヘッダーを引いた残りに収める） */
+            /* ただし画面からはみ出すほど高くしない。2026-12-31：ダイアログの映像を大きくした時に
+               「画面の75%まで」から、実際の下端の位置で見る形に変えた */
+            check(`${page} ${w}×${h}：縦型の映像が左右中央にある`,
+                r.every((x) => x.skew <= 2), JSON.stringify(r.map((x) => x.skew)));
             check(`${page} ${w}px：縦型でも画面の高さに収まる`,
-                r.every((x) => x.tall <= h * 0.75), JSON.stringify(r.map((x) => x.tall)));
+                r.every((x) => x.over <= 0), JSON.stringify(r.map((x) => x.over)));
         }
+        await pg.close();
+    }
+}
+
+/* ---- ダイアログの横型の映像は画面いっぱいまで大きく出す（2026-12-31・本人の指示） ----
+   以前は幅960px（映像は922px）で頭打ちだった。大きくしつつ、丸ごと画面に入ること */
+{
+    /* スマホ（390・320）は左右の余白ゼロ＝画面の幅そのもの */
+    for (const [w, h, min] of [[1440, 900, 1250], [1920, 1080, 1500], [1280, 680, 930],
+        [390, 844, 390], [320, 568, 320]]) {
+        const pg = await open(browser, { page: 'works.html', width: w, height: h, mobile: w < 700 });
+        await pg.locator('#sample-gallery li[data-genre="genre-company"] .sg-item').first().click();
+        await pg.waitForTimeout(300);
+        const m = await pg.locator('dialog[open] .sample-video').evaluate((v) => ({
+            w: v.clientWidth, over: Math.round(v.getBoundingClientRect().bottom - innerHeight) }));
+        check(`works.html ${w}×${h}：ダイアログの映像が大きく、画面に丸ごと入る`,
+            m.w >= min && m.over <= 0, JSON.stringify(m));
         await pg.close();
     }
 }
