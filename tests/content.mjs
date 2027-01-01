@@ -389,14 +389,17 @@ check('金額の表示は税込で揃っている',
     /* ⚠️ 2026-10-20：SNSだけサンプルが2本になった（コインランドリー／コーヒースタンド）。
        「本数を重ねる運用に向く」と書いているジャンルの実例が1本では裏づけが無いため。
        ここを1本に戻すときは、genre_data の 'extra' と works.html も一緒に戻すこと。 */
-    check('SNSショートのカードにサンプルが2本ある',
-        (await wp.locator('#genre-sns .sample-video').count()) === 2);
+    check('SNSショートのカードにサンプルが3本ある',
+        (await wp.locator('#genre-sns .sample-video').count()) === 3);
+    /* 2027-01-01：3本目に架空のそろばん教室の32秒を足した */
+    check('SNSショートの3本目は教室も開講日も架空だと書いてある',
+        /架空のそろばん教室[\s\S]*教室も開講日も架空/.test(await wp.locator('#genre-sns').textContent()));
     check('SNSショートのサンプルは架空の題材だと書いてある',
         /架空のコインランドリー/.test(await wp.locator('#genre-sns').textContent())
         && /架空のコーヒースタンド/.test(await wp.locator('#genre-sns').textContent()));
-    /* 縦型は【2本とも】見る。1本目だけ見ていると、足した側が 16:9 でも気づかない */
-    check('SNSショートのサンプルは2本とも縦型で表示している',
-        (await wp.locator('#genre-sns .sample-video.is-vertical').count()) === 2
+    /* 縦型は【全部】見る。1本目だけ見ていると、足した側が 16:9 でも気づかない */
+    check('SNSショートのサンプルは3本とも縦型で表示している',
+        (await wp.locator('#genre-sns .sample-video.is-vertical').count()) === 3
         && await (async () => {
             /* 2026-12-21：カードの中はサムネイルだけ。押して開いたダイアログの中で1本ずつ見る */
             const minis = wp.locator('#sample-gallery li[data-genre="genre-sns"] .sg-item');
@@ -408,7 +411,7 @@ check('金額の表示は税込で揃っている',
                 await wp.keyboard.press('Escape');
                 await wp.waitForTimeout(200);
             }
-            return ok.length === 2 && ok.every(Boolean);
+            return ok.length === 3 && ok.every(Boolean);
         })());
     check('社内向けのカードにサンプルがある',
         (await wp.locator('#genre-internal .sample-video').count()) === 2);
@@ -1755,7 +1758,7 @@ check('退職時の書面を引用していない',
                 await pg.keyboard.press('Escape');
                 await pg.waitForTimeout(200);
             }
-            check(`${page} ${w}px：縦型サンプルを2本ともダイアログで開ける`, r.length === 2, String(r.length));
+            check(`${page} ${w}px：縦型サンプルを3本ともダイアログで開ける`, r.length === 3, String(r.length));
         } else {
             r = await measure();
         }
