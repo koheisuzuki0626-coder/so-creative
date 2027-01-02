@@ -4171,7 +4171,13 @@ def run():
           and "duration={v.get('duration') or 0}" in _srcC8, True)
     _dg = _src3.split("digest_prompt = (")[1][:2000]
     check("既出の『次に試すこと』を渡す", "次に試すこと（新しい順" in _dg, True)
-    check("既出の『作れないもの』を渡す", "AIで作れないもの（同じ結論" in _dg, True)
+    check("既出の『AIで作るなら』を渡す", "AIで作るなら（同じ作り方" in _srcS, True)
+    # 本人の指示（2027-01-02）「できないことを並べても仕方がない、やるんだ」。
+    check("『AIで作るなら』の項目がある", "3. **AIで作るなら**" in _dg, True)
+    check("『AIで作れないもの』の項目に戻っていない",
+          "**AIで作れないもの**" in _srcS, False)
+    check("視聴の時点で代わりの作り方まで書かせる",
+          "代わりにどう作れば" in bot.VIDEO_STUDY_PROMPT, True)
     check("自分の値段を渡す", "MY_PRICING_NOTE" in _dg, True)
     check("納品後の差し替えは1カット3万円と値段に入っている",
           "1カット3万円" in bot.MY_PRICING_NOTE, True)

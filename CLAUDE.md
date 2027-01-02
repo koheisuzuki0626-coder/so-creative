@@ -225,6 +225,7 @@ Mac で動いているボットは読まない。「ここで決めたのに Dis
 | 検索で事例が出ないお題は制作会社の投稿一覧から取る | `TREND_CHANNEL_SOURCES` / `_channel_uploads` |
 | 関係の薄い動画で枠を埋めない（題名の当たりから選ぶ・3本未満でも埋めない） | `_title_pool` / `elif _hits:`（2026-11-26） |
 | 指定した制作会社の投稿を「企業らしくない」で落とさない | `_corp_gate` の `trusted`（`_channel_sources_for`） |
+| リサーチで「できないこと」を並べない（難しい画はどう作るかまで書く） | `_run_trend_study` の「AIで作るなら」／`VIDEO_STUDY_PROMPT` ⑧ |
 | 見る層が1つに固まらない | `TREND_LAYERS` / `_todays_layer` |
 | 本人にしか直せない故障を共有ログに残す（メールは送らない） | `_alert_once_sync`（claude のログイン切れ・12時間に1回） |
 | 禁酒の記録はアーティファクト「禁酒カード」だけ（Discordでは記録せず案内する・日数を2か所に分けない） | `_sober_reply` / `SOBER_CARD_URL`（反応は発言まるごとの時だけ `_sober_kind`・毎朝7時は `_sober_loop`） |
